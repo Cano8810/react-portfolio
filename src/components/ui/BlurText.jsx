@@ -23,7 +23,7 @@ const BlurText = ({
         className="blur-char"
         style={{
           display: 'inline-block',
-          willChange: 'transform, filter, opacity'
+          willChange: 'transform, opacity'
         }}
       >
         {segment === ' ' ? '\u00A0' : segment}
@@ -43,12 +43,10 @@ const BlurText = ({
     gsap.fromTo(
       charElements,
       {
-        filter: 'blur(10px)',
         opacity: 0,
         y: yStart,
       },
       {
-        filter: 'blur(0px)',
         opacity: 1,
         y: 0,
         stagger: delay,

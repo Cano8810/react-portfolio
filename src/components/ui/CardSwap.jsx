@@ -135,23 +135,47 @@ const CardSwap = ({
       );
 
     };
-    // Delay first swap so cards are immediately interactable
-    const initialDelay = setTimeout(() => {
-      swap();
-      intervalRef.current = window.setInterval(swap, delay);
-    }, 1500);
+    const node = container.current;
+    let initialDelay;
+    let visible = false;
+    let hovered = false;
+    let started = false;
 
-    const cleanupInitial = () => clearTimeout(initialDelay);
+    const stopTimer = () => {
+      clearTimeout(initialDelay);
+      clearInterval(intervalRef.current);
+    };
+    const startTimer = () => {
+      stopTimer();
+      if (!visible || hovered) return;
+      if (started) {
+        intervalRef.current = window.setInterval(swap, delay);
+        return;
+      }
+      // Delay first swap so cards are immediately interactable
+      initialDelay = setTimeout(() => {
+        started = true;
+        swap();
+        intervalRef.current = window.setInterval(swap, delay);
+      }, 1500);
+    };
+
+    // Only cycle while the cards are on screen
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      startTimer();
+    });
+    observer.observe(node);
 
     if (pauseOnHover) {
-      const node = container.current;
       const pause = () => {
+        hovered = true;
         // Kill the current animation and reset cards to their positions
         if (tlRef.current) {
           tlRef.current.kill();
           tlRef.current = null;
         }
-        clearInterval(intervalRef.current);
+        stopTimer();
         // Reset all cards to their correct positions
         order.current.forEach((cardIdx, stackPos) => {
           const el = refs[cardIdx]?.current;
@@ -163,20 +187,21 @@ const CardSwap = ({
       };
       const resume = () => {
         // Start fresh swap cycle
-        intervalRef.current = window.setInterval(swap, delay);
+        hovered = false;
+        startTimer();
       };
       node.addEventListener('mouseenter', pause);
       node.addEventListener('mouseleave', resume);
       return () => {
-        cleanupInitial();
+        observer.disconnect();
+        stopTimer();
         node.removeEventListener('mouseenter', pause);
         node.removeEventListener('mouseleave', resume);
-        clearInterval(intervalRef.current);
       };
     }
     return () => {
-      cleanupInitial();
-      clearInterval(intervalRef.current);
+      observer.disconnect();
+      stopTimer();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardDistance, verticalDistance, delay, pauseOnHover, skewAmount, easing]);

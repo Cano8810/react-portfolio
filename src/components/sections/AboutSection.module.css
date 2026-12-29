@@ -7,11 +7,12 @@
 
 .section {
   /* Local theme vars - no global changes */
-  --about-text: #1a1a1a;
-  --about-text-muted: #888888;
-  --about-line: #e0e0e0;
-  --about-location: #b0b0b0;
+  --about-text: #111111;
+  --about-text-muted: #666666;
+  --about-line: #d8d8d8;
+  --about-location: #777777;
   --about-bg: #ffffff;
+  --about-sticky: #000000;
 
   /* CRITICAL for mix-blend-mode to work */
   position: relative;
@@ -28,7 +29,8 @@
   --about-text-muted: #777777;
   --about-line: #333333;
   --about-location: #666666;
-  --about-bg: #0a0a0a;
+  --about-bg: #000;
+  --about-sticky: #ffffff;
 }
 
 /* ============================================
@@ -46,7 +48,7 @@
   letter-spacing: -0.03em;
   margin: 0 0 24px 0;
   margin-left: 100px; /* Align with grid (sidebar offset) */
-  color: #fff;
+  color: var(--about-sticky);
   mix-blend-mode: difference;
   pointer-events: none;
 }
@@ -258,12 +260,24 @@
   background-color: var(--about-line);
   border-radius: 4px;
   overflow: hidden;
+  position: relative;
+}
+
+.mediaContainer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .media {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  position: relative;
+  z-index: 0;
 }
 
 .mediaPlaceholder {
@@ -415,3 +429,4 @@
     font-size: 13px;
   }
 }
+

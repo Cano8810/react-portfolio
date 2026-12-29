@@ -1,0 +1,39 @@
+.eye {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  color: var(--ink);
+  opacity: 0.6;
+  transition: opacity 200ms;
+}
+
+.eye:hover,
+.eye:focus-visible {
+  opacity: 1;
+}
+
+.eye svg {
+  width: 46px;
+  height: 46px;
+}
+
+.pupil {
+  transition: transform 90ms linear;
+}
+
+/* Same colour as the field behind the eye */
+.skin {
+  fill: var(--eye-skin, #131416);
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lid {
+  transition: d 100ms ease-in-out;
+}

@@ -1,0 +1,281 @@
+/* The one colour block of the page: anthracite in both themes */
+.section {
+  --color-background: #1c1d20;
+  --panel-2: #2a2b2f;
+  --ink-2: #b4b5b9;
+  position: relative;
+  padding: 0;
+  color: var(--ink);
+}
+
+/* Lies over the last screens of the machine above and is transparent until its parts have closed */
+.pinned {
+  height: calc(var(--height) * 1vh);
+  margin-top: calc(var(--lead) * 1vh);
+  pointer-events: none;
+  overflow: clip;
+}
+
+.zone {
+  position: absolute;
+  top: calc(var(--from) * 1vh);
+  bottom: 100vh;
+  left: 0;
+  width: 1px;
+}
+
+.pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.stage[data-ready='true'] {
+  background: var(--color-background);
+  box-shadow: 0 20vh 0 var(--color-background);  /* fills the strip that opens when a phone hides its toolbar */
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.stage[data-drag='true'] {
+  cursor: grabbing;
+}
+
+.over {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 420ms var(--ease-out), transform 640ms var(--ease-out);
+}
+
+.stage[data-ready='true'] .over {
+  opacity: 1;
+  transform: none;
+}
+
+.title {
+  position: absolute;
+  top: clamp(1.5rem, 6vh, 4rem);
+  left: var(--container-padding);
+  right: var(--container-padding);
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.7rem, 3.2vw, 3rem);
+  pointer-events: none;
+}
+
+/* The link lies exactly over the front card, see cardSize in WorkStage */
+.front {
+  --h: min(53svh, 70vw / 0.82);
+  position: absolute;
+  top: 46.5%;
+  left: 50%;
+  width: calc(var(--h) * 0.82);
+  height: var(--h);
+  transform: translate(-50%, -50%);
+  border-radius: var(--r-panel);
+}
+
+.info {
+  position: absolute;
+  bottom: clamp(1.25rem, 4.2vh, 2.75rem);
+  left: var(--container-padding);
+  right: var(--container-padding);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+}
+
+.project {
+  max-width: 34rem;
+  animation: enter 520ms var(--ease-out);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.project h3 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.3rem, 1.9vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.project p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #77787d;
+  border-radius: 50%;
+  color: var(--ink);
+  transition: background 200ms, opacity 200ms, transform 120ms;
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--panel-2);
+}
+
+.arrow:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.arrow:disabled {
+  opacity: 0.35;
+}
+
+.all {
+  min-height: 46px;
+  margin-left: 0.6rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.all svg {
+  color: var(--accent);
+}
+
+@media (min-width: 1025px) {
+  .info {
+    left: calc(60px + 3.5rem);
+    right: 3.5rem;
+  }
+}
+
+@media (max-width: 860px) {
+  .title {
+    text-align: left;
+  }
+
+  .front {
+    --h: min(42svh, 70vw / 0.82);
+    top: 37%;
+  }
+
+  .info {
+    flex-direction: column;
+    align-items: flex-start;
+    bottom: 1rem;
+    gap: 0.7rem;
+  }
+
+  .controls {
+    justify-content: flex-start;
+  }
+
+  .all {
+    margin-left: 0;
+  }
+}
+
+/* Row to swipe through, for reduced motion, low windows and browsers without WebGL */
+.plain {
+  padding: 5rem 0;
+  background: var(--color-background);
+}
+
+/* The machine above still reserves room for the ring when only WebGL is missing */
+.plain[data-room='true'] {
+  padding-bottom: calc(100vh + 5rem);
+}
+
+.intro {
+  padding: 0 var(--container-padding);
+}
+
+.panels {
+  display: flex;
+  gap: 1rem;
+  margin: 2.5rem 0;
+  padding: 0 var(--container-padding);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: var(--container-padding);
+  scrollbar-width: none;
+}
+
+.panel {
+  flex: 0 0 min(82vw, 26rem);
+  scroll-snap-align: start;
+}
+
+.panel a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--ink);
+}
+
+.frame {
+  position: relative;
+  display: block;
+  height: 58svh;
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--panel-2);
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+}
+
+.text {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1.1rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.text strong {
+  font-size: clamp(1.25rem, 1.9vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  color: var(--ink);
+}
+
+@media (min-width: 1025px) {
+  .intro {
+    padding-left: calc(60px + 3.5rem);
+  }
+
+  .panels {
+    padding-left: calc(60px + 3.5rem);
+    scroll-padding-left: calc(60px + 3.5rem);
+  }
+}

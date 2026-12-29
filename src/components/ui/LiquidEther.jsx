@@ -85,9 +85,9 @@ export default function LiquidEther({
       }
       init(container) {
         this.container = container;
-        this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
         this.resize();
-        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
         this.renderer.autoClear = false;
         this.renderer.setClearColor(new THREE.Color(0x000000), 0);
         this.renderer.setPixelRatio(this.pixelRatio);
@@ -970,15 +970,21 @@ export default function LiquidEther({
         Common.update();
         this.output.update();
       }
-      loop() {
+      loop(now) {
         if (!this.running) return;
-        this.render();
         rafRef.current = requestAnimationFrame(this._loop);
+        // The simulation uses a fixed dt, so cap it at 60 steps per second.
+        const frameMs = 1000 / 60;
+        const elapsed = now - this.lastFrame;
+        if (elapsed < frameMs - 1) return;
+        this.lastFrame = now - (elapsed % frameMs);
+        this.render();
       }
       start() {
         if (this.running) return;
         this.running = true;
-        this._loop();
+        this.lastFrame = 0;
+        rafRef.current = requestAnimationFrame(this._loop);
       }
       pause() {
         this.running = false;

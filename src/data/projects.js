@@ -1,17 +1,19 @@
 export const projects = [
   {
     id: 1,
-    title: 'E-Commerce Platform',
-    description: 'Eine vollständige E-Commerce-Lösung mit React, Node.js und MongoDB. Enthält Zahlungsintegration, Bestandsverwaltung und Admin-Dashboard mit Echtzeit-Updates.',
-    image: 'https://images.unsplash.com/photo-1557821552-17105176677c?w=800&h=600&fit=crop',
-    technologies: ['React', 'Node.js', 'MongoDB', 'Express', 'Stripe'],
-    github: 'https://github.com/yourusername/ecommerce-platform',
-    live: 'https://ecommerce-demo.example.com',
+    title: 'Persistente KI: TARS',
+    description:
+      'Persistente KI-Gedaechtnisarchitektur zur drastischen Reduktion von Kontextkosten und stabilen Langzeit-Agenten.',
+    image: '/images/tars-graph.png',
+    technologies: ['Python', 'Claude API', 'Obsidian', 'KI-Architektur'],
+    github: '#',
+    live: '/tars-whitepaper.pdf',
   },
   {
     id: 2,
-    title: 'Task Management App',
-    description: 'Eine kollaborative Task-Management-Anwendung mit Echtzeit-Updates und Team-Funktionen. Ermöglicht effiziente Projektverwaltung mit Kanban-Boards.',
+    title: 'W124 Restauration',
+    description:
+      'Eine kollaborative Task-Management-Anwendung mit Echtzeit-Updates und Team-Funktionen. Ermoeglicht effiziente Projektverwaltung mit Kanban-Boards.',
     image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&h=600&fit=crop',
     technologies: ['React', 'Firebase', 'Material-UI', 'Redux'],
     github: 'https://github.com/yourusername/task-manager',
@@ -19,8 +21,9 @@ export const projects = [
   },
   {
     id: 3,
-    title: 'Weather Dashboard',
-    description: 'Ein interaktives Wetter-Dashboard mit Vorhersagen, interaktiven Karten und historischen Daten. Visualisiert komplexe Wetterdaten benutzerfreundlich.',
+    title: 'Erneuerbare Energie',
+    description:
+      'Ein interaktives Wetter-Dashboard mit Vorhersagen, interaktiven Karten und historischen Daten. Visualisiert komplexe Wetterdaten benutzerfreundlich.',
     image: 'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=800&h=600&fit=crop',
     technologies: ['React', 'OpenWeather API', 'Chart.js', 'Leaflet'],
     github: 'https://github.com/yourusername/weather-dashboard',
@@ -28,8 +31,9 @@ export const projects = [
   },
   {
     id: 4,
-    title: 'Social Media Dashboard',
-    description: 'Ein umfassendes Dashboard zur Verwaltung mehrerer Social Media Accounts mit Analyse-Tools und automatisierter Posting-Funktionalität.',
+    title: 'Tuerme von Hanoi',
+    description:
+      'Ein umfassendes Dashboard zur Verwaltung mehrerer Social Media Accounts mit Analyse-Tools und automatisierter Posting-Funktionalitaet.',
     image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=600&fit=crop',
     technologies: ['React', 'TypeScript', 'Node.js', 'PostgreSQL'],
     github: 'https://github.com/yourusername/social-dashboard',
@@ -37,8 +41,9 @@ export const projects = [
   },
   {
     id: 5,
-    title: 'Portfolio CMS',
-    description: 'Ein Content Management System speziell für Portfolios und kreative Professionals. Einfache Verwaltung von Projekten, Bildern und Inhalten.',
+    title: 'Wetter Analyse',
+    description:
+      'Ein Content Management System speziell fuer Portfolios und kreative Professionals. Einfache Verwaltung von Projekten, Bildern und Inhalten.',
     image: 'https://images.unsplash.com/photo-1432888622747-4eb9a8c2f0f8?w=800&h=600&fit=crop',
     technologies: ['Next.js', 'Sanity CMS', 'Tailwind CSS', 'Vercel'],
     github: 'https://github.com/yourusername/portfolio-cms',
@@ -47,7 +52,8 @@ export const projects = [
   {
     id: 6,
     title: 'Fitness Tracker',
-    description: 'Eine mobile-responsive Fitness-Tracking-App mit Workout-Plänen, Fortschrittsverfolgung und Ernährungs-Logging für gesundheitsbewusste Nutzer.',
+    description:
+      'Eine mobile-responsive Fitness-Tracking-App mit Workout-Plaenen, Fortschrittsverfolgung und Ernaehrungs-Logging fuer gesundheitsbewusste Nutzer.',
     image: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=800&h=600&fit=crop',
     technologies: ['React Native', 'Expo', 'Firebase', 'Redux Toolkit'],
     github: 'https://github.com/yourusername/fitness-tracker',

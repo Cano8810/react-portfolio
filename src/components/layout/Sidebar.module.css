@@ -1,21 +1,81 @@
+/* Web approximation of Apple's Liquid Glass (there is no official CSS for it):
+   the backdrop is bent at the rim by an SVG displacement map (Chromium only),
+   everywhere else it is blurred. Rim light and inner glow come from plain CSS. */
 .sidebar {
+  --glass-fill: rgba(28, 29, 32, 0.2);
+  --glass-line: rgba(255, 255, 255, 0.2);
+  --glass-top: rgba(255, 255, 255, 0.42);
+  --glass-glow: rgba(255, 255, 255, 0.1);
+  --glass-shade: rgba(0, 0, 0, 0.45);
+  --nav-text: rgba(255, 255, 255, 0.82);
+  --nav-strong: #ffffff;
+  --nav-line: rgba(255, 255, 255, 0.16);
+  --nav-hover: rgba(255, 255, 255, 0.12);
+  --nav-active: #4a4b50;
   position: fixed;
   left: 1rem;
   top: 1rem;
   height: calc(100vh - 2rem);
+  height: calc(100dvh - 2rem);
   width: 60px;
-  background: rgba(26, 26, 26, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.1);
   z-index: 100;
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  isolation: isolate;
   border-radius: 24px;
+  box-shadow: 0 14px 40px -8px var(--glass-shade);
 }
 
-[data-theme='light'] .sidebar {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+/* Light glass, except over the anthracite sections */
+[data-theme='light'] .sidebar:not([data-over='dark']) {
+  --glass-fill: rgba(255, 255, 255, 0.3);
+  --glass-line: rgba(20, 21, 24, 0.14);
+  --glass-top: rgba(255, 255, 255, 0.95);
+  --glass-glow: rgba(255, 255, 255, 0.4);
+  --glass-shade: rgba(20, 21, 24, 0.24);
+  --nav-text: #3a3b3f;
+  --nav-strong: #111112;
+  --nav-line: rgba(20, 21, 24, 0.14);
+  --nav-hover: rgba(20, 21, 24, 0.08);
+  --nav-active: #1f2023;
+}
+
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    linear-gradient(160deg, var(--glass-glow), transparent 32%, transparent 72%, var(--glass-glow)),
+    var(--glass-fill);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+}
+
+.glass[data-bend='true'] {
+  /* Blur first: bending a sharp picture tears small things like the cursor into pixels */
+  backdrop-filter: blur(6px) url(#nav-glass) blur(1px) saturate(170%);
+}
+
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid var(--glass-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-top),
+    inset 1px 0 0 var(--glass-glow),
+    inset 0 -14px 24px -18px var(--glass-top),
+    inset 0 0 22px var(--glass-glow);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass[data-bend='true'] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--panel);
+  }
 }
 
 .sidebarContent {
@@ -25,27 +85,15 @@
   height: 100%;
 }
 
-/* Hover Zone */
-.hoverZone {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 20px;
-  height: 100vh;
-  z-index: 99;
-  display: none;
-}
-
 /* Brand / Logo */
 .brand {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  margin-bottom: var(--spacing-md);
-  padding: 0;
-  padding-bottom: var(--spacing-xs);
-  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--nav-line);
   white-space: nowrap;
 }
 
@@ -61,37 +109,55 @@
 .brandText {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
+  color: var(--nav-strong);
   overflow: hidden;
+  line-height: 1.5;
+  padding: 0.2em 0;
 }
 
 /* Navigation Links */
 .links {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xs);
+  gap: 6px;
   flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
 }
 
 .link {
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
-  padding: 10px;
-  color: var(--color-text-secondary);
+  min-height: 36px;
+  padding: 8px;               /* 20 px icon in a 36 px square, the width of the bar minus its padding */
+  color: var(--nav-text);
   text-decoration: none;
-  border-radius: 8px;
-  transition: all var(--transition-normal);
+  border-radius: 12px;
+  flex-shrink: 0;
+  transition: background 200ms, color 300ms, transform 200ms;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .link:hover {
-  background: var(--color-background);
-  color: var(--color-text-primary);
+  background: var(--nav-hover);
+  color: var(--nav-strong);
+}
+
+.link[aria-current='true'] {
+  background: var(--nav-active);
+  color: #ffffff;
+}
+
+.link:active,
+.settingsButton:active {
+  transform: scale(0.96);
 }
 
 .linkIcon {
+  display: block;
   flex-shrink: 0;
   min-width: 20px;
 }
@@ -100,12 +166,17 @@
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   overflow: hidden;
+  /* room for umlauts and descenders inside the clipped box */
+  line-height: 1.5;
+  padding: 0.3em 0;
+  margin: -0.3em 0;
 }
 
 /* Settings Section */
 .settingsSection {
-  padding-top: var(--spacing-lg);
-  border-top: 1px solid var(--color-border);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nav-line);
 }
 
 .settingsButton {
@@ -113,11 +184,12 @@
   align-items: center;
   gap: var(--spacing-md);
   width: 100%;
-  padding: 10px;
-  color: var(--color-text-secondary);
+  min-height: 36px;
+  padding: 8px;
+  color: var(--nav-text);
   background: none;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   transition: all var(--transition-normal);
   cursor: pointer;
   text-align: left;
@@ -125,8 +197,8 @@
 }
 
 .settingsButton:hover {
-  background: var(--color-background);
-  color: var(--color-text-primary);
+  background: var(--nav-hover);
+  color: var(--nav-strong);
 }
 
 .rotating {
@@ -150,7 +222,7 @@
   overflow: hidden;
 }
 
-[data-theme='light'] .settingsPanel {
+[data-theme='light'] .sidebar:not([data-over='dark']) .settingsPanel {
   background: rgba(0, 0, 0, 0.05);
 }
 
@@ -171,7 +243,7 @@
   padding: 4px;
 }
 
-[data-theme='light'] .themeToggleGroup {
+[data-theme='light'] .sidebar:not([data-over='dark']) .themeToggleGroup {
   background: rgba(0, 0, 0, 0.1);
 }
 
@@ -185,7 +257,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--nav-text);
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
@@ -193,11 +265,11 @@
 }
 
 .themeOption:hover {
-  color: var(--color-text-primary);
+  color: var(--nav-strong);
 }
 
 .themeOption.active {
-  background: var(--color-primary);
+  background: var(--nav-active);
   color: #ffffff;
 }
 
@@ -217,7 +289,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--nav-text);
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
@@ -227,34 +299,32 @@
 
 .languageOption:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--color-text-primary);
+  color: var(--nav-strong);
 }
 
-[data-theme='light'] .languageOption:hover {
+[data-theme='light'] .sidebar:not([data-over='dark']) .languageOption:hover {
   background: rgba(0, 0, 0, 0.05);
 }
 
 .languageOption.active {
-  background: var(--color-primary);
+  background: var(--nav-active);
   color: #ffffff;
-}
-
-.flag {
-  font-size: 1.1rem;
 }
 
 /* Mobile Menu Button */
 .mobileMenuButton {
   position: fixed;
-  top: var(--spacing-xl);
-  left: var(--spacing-xl);
+  bottom: 1.25rem;
+  right: 1.25rem;
   z-index: 101;
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -263,7 +333,6 @@
 }
 
 .mobileMenuButton:hover {
-  background: var(--color-background);
   transform: scale(1.05);
 }
 
@@ -293,20 +362,38 @@
 /* Mobile - sidebar hidden by default */
 @media (max-width: 1024px) {
   .sidebar {
-    width: 280px !important;
-    transform: translateX(-300px);
+    max-width: calc(100vw - 2rem);
     border-radius: 24px;
   }
 
+  /* The open menu lies over the dimmed page: it needs more body than the slim bar */
+  .sidebar,
+  [data-theme='light'] .sidebar:not([data-over='dark']) {
+    --glass-fill: color-mix(in srgb, var(--panel) 90%, transparent);
+  }
+
   .sidebarContent {
-    padding: var(--spacing-xl);
+    padding: 1rem;
+    overflow-y: auto;
   }
 
-  .link {
-    padding: var(--spacing-md) var(--spacing-lg);
+  .links {
+    gap: 0;
   }
 
+  .link,
   .settingsButton {
-    padding: var(--spacing-md) var(--spacing-lg);
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+  }
+
+  .brand {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+  }
+
+  .settingsSection {
+    margin-top: 8px;
+    padding-top: 8px;
   }
 }

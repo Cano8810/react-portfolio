@@ -1,9 +1,12 @@
-import { useState, useEffect, useMemo } from 'react';
-import { content } from '../../data/content';
-import LiquidEther from '../ui/LiquidEther';
+import { useState, useEffect, useMemo, lazy, memo } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { scrollToSection } from '../../hooks/useSmoothScroll';
+import Safe from '../ui/Safe';
 import styles from './Hero.module.css';
+
+const LiquidEther = lazy(() => import('../ui/LiquidEther'));
+const ParticleTextTitle = lazy(() => import('../ui/ParticleTextTitle'));
 
 const greetings = [
   'Hallo', 'Hello', 'Bonjour', 'Hola', 'Ciao',
@@ -17,11 +20,10 @@ const Hero = () => {
   const [currentGreeting, setCurrentGreeting] = useState(0);
   const [isChanging, setIsChanging] = useState(false);
 
-  // Monochrome colors based on theme - testing with bright colors
   const liquidColors = useMemo(() => {
     return theme === 'dark'
-      ? ['#ff00ff', '#00ffff', '#ffff00'] // Dark mode: super bright test colors
-      : ['#cccccc', '#aaaaaa', '#888888']; // Light mode: visible grays for testing
+      ? ['#d8c3a1', '#cdb48d', '#bfa278']
+      : ['#cfd4da', '#aeb5bf', '#d9c7a8'];
   }, [theme]);
 
   const liquidStyle = useMemo(() => ({
@@ -45,42 +47,28 @@ const Hero = () => {
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    // Get current time in CET/CEST
-    const updateTime = () => {
-      const now = new Date();
-      const cetTime = now.toLocaleTimeString('de-DE', {
-        timeZone: 'Europe/Berlin',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      });
-      const timeElement = document.getElementById('current-time');
-      if (timeElement) {
-        timeElement.textContent = `${cetTime} CET`;
-      }
-    };
-
-    updateTime();
-    const timeInterval = setInterval(updateTime, 60000); // Update every minute
-
-    return () => clearInterval(timeInterval);
-  }, []);
+  const goTo = (id) => {
+    scrollToSection(id);
+  };
 
   return (
     <section id="hero" className={styles.hero}>
-      <LiquidEther
-        colors={liquidColors}
-        mouseForce={30}
-        cursorSize={100}
-        isViscous={false}
-        autoDemo={true}
-        autoSpeed={0.3}
-        autoIntensity={1.5}
-        isBounce={false}
-        resolution={0.3}
-        style={liquidStyle}
-      />
+      <Safe fallback={null}>
+        <LiquidEther
+          colors={liquidColors}
+          mouseForce={30}
+          cursorSize={100}
+          isViscous={false}
+          autoDemo={true}
+          autoSpeed={0.3}
+          autoIntensity={1.5}
+          isBounce={false}
+          resolution={0.25}
+          iterationsPoisson={16}
+          iterationsViscous={16}
+          style={liquidStyle}
+        />
+      </Safe>
       <div className="container">
         <div className={styles.greeting}>
           <span className={`${styles.greetingText} ${isChanging ? styles.changing : ''}`}>
@@ -88,45 +76,29 @@ const Hero = () => {
           </span>
         </div>
 
-        <h1 className={styles.title}>
-          <span className={styles.titleLine}>DESIGN</span>
-          <span className={styles.titleX}>
-            <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor">
-              <rect x="10" y="0" width="4" height="24" />
-              <rect x="0" y="10" width="24" height="4" />
-            </svg>
-          </span>
-          <span className={styles.titleLine}>ENGINEERING</span>
+        <h1 className={styles.title} aria-label="DESIGN X ENGINEERING">
+          <Safe fallback={null}>
+            <ParticleTextTitle theme={theme} />
+          </Safe>
         </h1>
 
-        <div className={styles.subtitle}>
-          <p>{t('heroDescription')}</p>
-        </div>
-
         <div className={styles.meta}>
-          <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>{t('basedIn')}</span>
-            <span className={styles.metaValue}>{content.contact.location}</span>
+          <div className={styles.actions}>
+            <button type="button" className="btn btn-primary" onClick={() => goTo('work')}>{t('viewCases')}</button>
+            <button type="button" className={styles.availabilityGlassWrap} onClick={() => goTo('contact')}>
+              <span className={styles.availabilityGlassPill}>
+                <span className={styles.availabilityGlassText}>
+                  <span className={styles.statusDot} />
+                  <span>{t('available')}</span>
+                </span>
+              </span>
+              <span className={styles.availabilityGlassShadow} />
+            </button>
           </div>
-          <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>{t('localTime')}</span>
-            <span className={styles.metaValue} id="current-time">--:-- CET</span>
-          </div>
-          <div className={styles.availabilityBadge}>
-            <span className={styles.statusDot} />
-            <span>Available for work</span>
-          </div>
-        </div>
-
-        <div className={styles.scrollIndicator}>
-          <span>{t('scrollToExplore')}</span>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 5V19M12 19L19 12M12 19L5 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
         </div>
       </div>
     </section>
   );
 };
 
-export default Hero;
+export default memo(Hero);

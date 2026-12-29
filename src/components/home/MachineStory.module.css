@@ -1,0 +1,253 @@
+.story {
+  position: relative;
+  height: calc(var(--steps) * 105vh + var(--tail) * 1vh);
+  padding: 0;
+  background: var(--color-background);
+}
+
+.pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.copy {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(100%, var(--container-max-width));
+  pointer-events: none;
+}
+
+.story[data-side='left'] .copy {
+  left: max(calc(60px + 4.5rem), calc((100vw - 1320px) / 2 + 4rem));
+  width: min(25rem, 32vw);
+}
+
+.story[data-side='right'] .copy {
+  left: auto;
+  right: max(3.5rem, calc((100vw - 1320px) / 2));
+  width: min(25rem, 32vw);
+}
+
+.step {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  transform: translateY(-50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 380ms var(--ease-out), transform 620ms var(--ease-out), visibility 0s 380ms;
+}
+
+.step[data-state='next'] {
+  transform: translateY(calc(-50% + 56px));
+}
+
+.step[data-state='past'] {
+  transform: translateY(calc(-50% - 56px));
+}
+
+.step[data-state='on'] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 120ms, 120ms, 0s;
+}
+
+.step h2 {
+  margin: 0 0 1.1rem;
+  font-size: clamp(2rem, 3.6vw, 3.4rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  color: var(--ink);
+}
+
+.step p {
+  margin: 0 0 1.6rem;
+  font-size: 1.08rem;
+  line-height: 1.62;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms;
+}
+
+.labels[data-on='true'] {
+  opacity: 1;
+}
+
+.labels span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+
+.labels b {
+  position: absolute;
+  top: -0.8rem;
+  left: 74px;
+  white-space: nowrap;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.1rem;
+}
+
+.labels span::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 74px;
+  height: 1px;
+  background: var(--ink-2);
+}
+
+.labels span[data-side='left'] b {
+  left: auto;
+  right: 74px;
+}
+
+.labels span[data-side='left']::before {
+  left: auto;
+  right: 0;
+}
+
+/* Reduced motion: the opened machine stays beside all texts, without scroll animation */
+.story.still {
+  height: auto;
+}
+
+.still .pin {
+  position: relative;
+  display: grid;
+  height: auto;
+  overflow: clip;
+}
+
+.still .stage {
+  position: sticky;
+  inset: auto;
+  top: 0;
+  grid-area: 1 / 1;
+  height: 100vh;
+}
+
+.story.still .copy {
+  position: relative;
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 3.5rem;
+  padding: 18vh 0;
+}
+
+.story.still[data-side='right'] .copy {
+  right: auto;
+  margin-left: auto;
+  margin-right: max(3.5rem, calc((100vw - 1320px) / 2));
+}
+
+.story.still .step {
+  position: relative;
+  top: auto;
+  transform: none;
+}
+
+@media (max-width: 860px) {
+  .stage {
+    inset: 0 0 41% 0;
+  }
+
+  .story .copy,
+  .story[data-side='left'] .copy,
+  .story[data-side='right'] .copy {
+    inset: auto 0 0 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 40%;
+    padding: 0 var(--container-padding);
+  }
+
+  .step {
+    top: 0;
+    left: var(--container-padding);
+    width: calc(100% - 2 * var(--container-padding));
+    transform: none;
+  }
+
+  .step[data-state='next'] {
+    transform: translateY(32px);
+  }
+
+  .step[data-state='past'] {
+    transform: translateY(-32px);
+  }
+
+  .step h2 {
+    font-size: clamp(1.7rem, 7.4vw, 2.3rem);
+    margin-bottom: 0.7rem;
+  }
+
+  .step p {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .labels b {
+    left: 26px;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .labels span::before {
+    width: 26px;
+  }
+
+  .labels span[data-side='left'] b {
+    right: 26px;
+  }
+
+  .still .stage,
+  .story.still .copy,
+  .story.still[data-side='right'] .copy {
+    position: relative;
+    grid-area: auto;
+    inset: auto;
+    margin: 0;
+    height: auto;
+  }
+
+  .still .stage {
+    height: 60vh;
+  }
+
+  .story.still .copy {
+    padding: 1rem var(--container-padding) 3rem;
+  }
+
+  .story.still .step {
+    left: 0;
+    width: 100%;
+  }
+}

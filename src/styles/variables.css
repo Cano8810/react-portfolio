@@ -1,13 +1,43 @@
-:root {
+/* The attribute selector lets a single section use the other theme */
+:root,
+[data-theme='light'] {
   /* Colors - Light Mode (Primary Theme like Dennis) */
   --color-background: #ffffff;
   --color-surface: #fafafa;
   --color-surface-elevated: #ffffff;
   --color-text-primary: #0a0a0a;
-  --color-text-secondary: #666666;
-  --color-text-tertiary: #999999;
-  --color-border: #e8e8e8;
+  --color-text-secondary: #55524e;
+  --color-text-tertiary: #6f6b66;
+  --color-border: #e5e4e2;
   --color-accent: #0a0a0a;
+  --color-primary: #7a5c3b;
+  --color-primary-hover: #5f4629;
+
+  /* Portfolio tokens: one accent (tan), one set of panels, two chart colours */
+  --ink: #111110;
+  --ink-2: #55524e;
+  --accent: #7a5c3b;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(122, 92, 59, 0.12);
+  /* Everything that is pressed or selected: anthracite */
+  --select: #1f2023;
+  --on-select: #ffffff;
+  --select-soft: rgba(24, 25, 28, 0.08);
+  --cta: #1f2023;
+  --cta-hover: #3a3b40;
+  --on-cta: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f3f3f2;
+  --line: #e5e4e2;
+  --line-strong: #cbc9c5;
+  --chart-1: #a06f2c;
+  --chart-2: #2f6fbf;
+  --on-chart-1: #ffffff;
+
+  /* Shape rule: buttons are pills, panels 16px, controls 10px */
+  --r-panel: 16px;
+  --r-control: 10px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Spacing - More generous for minimalist design */
   --spacing-xs: 0.5rem;
@@ -20,7 +50,8 @@
   --spacing-4xl: 10rem;
 
   /* Typography - Larger, bolder */
-  --font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Roboto Mono', ui-monospace, Consolas, monospace;
+  --font-family-base: 'area-normal', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
@@ -58,6 +89,7 @@
   /* Transitions - Smooth but quick */
   --transition-fast: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: var(--transition-base);
   --transition-slow: 500ms cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Z-Index */
@@ -78,9 +110,30 @@
   --color-surface-elevated: #1a1a1a;
   --color-text-primary: #ffffff;
   --color-text-secondary: #a0a0a0;
-  --color-text-tertiary: #666666;
+  --color-text-tertiary: #8b8883;
   --color-border: #2a2a2a;
   --color-accent: #ffffff;
+  --color-primary: #d2b48c;
+  --color-primary-hover: #e4cdab;
+
+  --ink: #f4f2ee;
+  --ink-2: #a9a59e;
+  --accent: #d2b48c;
+  --on-accent: #17130d;
+  --accent-soft: rgba(210, 180, 140, 0.14);
+  --select: #3f4045;
+  --on-select: #ffffff;
+  --select-soft: rgba(255, 255, 255, 0.09);
+  --cta: #d2b48c;
+  --cta-hover: #e4cdab;
+  --on-cta: #17130d;
+  --panel: #111110;
+  --panel-2: #1c1b1a;
+  --line: #262523;
+  --line-strong: #3d3b38;
+  --chart-1: #c08d4a;
+  --chart-2: #5b8fd6;
+  --on-chart-1: #17130d;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
   --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3);

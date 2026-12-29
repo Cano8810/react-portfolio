@@ -9,6 +9,7 @@
   align-items: center;
   justify-content: center;
   z-index: 9999;
+  overflow: hidden;
 }
 
 .welcome-loader.swiping {
@@ -28,11 +29,14 @@
 }
 
 .welcome-word {
+  position: relative;
+  z-index: 2;
   font-size: 5vw;
   font-weight: 400;
   color: var(--color-text, #fff);
   text-align: center;
-  transition: opacity 0.1s ease-in-out;
+  transition: opacity 0.16s linear;
+  will-change: opacity, transform;
 }
 
 .welcome-word.visible {

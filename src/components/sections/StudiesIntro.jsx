@@ -1,118 +1,65 @@
-import { useEffect, useRef, useState, lazy, Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import * as THREE from 'three';
+import { lazy, useRef } from 'react';
+import { useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion';
 import { useLanguage } from '../../context/LanguageContext';
+import { pullTo, scrollsByHand } from '../../hooks/useSmoothScroll';
+import useOnScreen from '../../hooks/useOnScreen';
+import Safe from '../ui/Safe';
 import styles from './StudiesIntro.module.css';
 
-gsap.registerPlugin(ScrollTrigger);
+const Stage3D = lazy(() => import('../three/Stage3D'));
+const CampusModel = lazy(() => import('../three/CampusModel'));
+const CAMERA = { position: [0, 6.4, 15.5], fov: 33 };
+const COMPLETE = 0.84;                                 // the same value as in CampusModel, which loads later
 
-const CampusScene = lazy(() => import('../ui/CampusScene'));
+const ARIA = {
+  de: 'Modell des Campus, dessen Gebäude sich beim Scrollen Geschoss für Geschoss zusammensetzen',
+  en: 'Model of the campus whose buildings assemble storey by storey while scrolling',
+  tr: 'Kaydırdıkça binaları kat kat birleşen kampüs modeli',
+};
 
 const StudiesIntro = () => {
-  const { t } = useLanguage();
-  const wrapperRef = useRef(null);
-  const titleRef = useRef(null);
-  const progressRef = useRef(0);
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 768
-  );
+  const { t, language } = useLanguage();
+  const still = useReducedMotion();
+  const wrap = useRef(null);
+  const [near, visible] = useOnScreen('900px');
+  const drive = useRef(still ? COMPLETE : 0);
+  const api = useRef(null);
 
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  const { scrollYProgress } = useScroll({ target: wrap, offset: ['start 35%', 'end end'] });
+  useMotionValueEvent(scrollYProgress, 'change', (p) => {
+    if (still) return;
+    drive.current = p;
+    api.current?.();
+  });
 
-  // GSAP ScrollTrigger for rotation progress
-  useEffect(() => {
-    const el = wrapperRef.current;
-    if (!el) return;
-
-    const trigger = ScrollTrigger.create({
-      trigger: el,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: 1,
-      onUpdate: (self) => {
-        progressRef.current = self.progress;
-      },
-    });
-
-    return () => trigger.kill();
-  }, []);
-
-  // GSAP title blur-in animation
-  useEffect(() => {
-    const el = wrapperRef.current;
-    const title = titleRef.current;
-    if (!el || !title) return;
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: el,
-        start: '60% bottom',
-        end: 'bottom bottom',
-        scrub: 1,
-      },
-    });
-
-    // Phase 1: Blur-in (0% → 50% of timeline)
-    tl.fromTo(
-      title,
-      { filter: 'blur(10px)', opacity: 0, y: 30 },
-      { filter: 'blur(0px)', opacity: 1, y: 0, ease: 'power2.out', duration: 0.5 }
-    );
-
-    // Phase 2: Swipe up (50% → 100% of timeline)
-    tl.to(title, {
-      y: -120,
-      opacity: 0,
-      ease: 'power2.in',
-      duration: 0.5,
-    });
-
-    return () => {
-      if (tl.scrollTrigger) tl.scrollTrigger.kill();
-      tl.kill();
-    };
-  }, []);
+  // As soon as the heading shows while scrolling down, the page is drawn to the finished campus.
+  // Once per visit from above: after that, scrolling builds the model by hand.
+  const armed = useRef(true);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, 'change', () => {
+    if (still || !wrap.current?.offsetHeight) return;
+    const vh = window.innerHeight;
+    const { top, height } = wrap.current.getBoundingClientRect();
+    if (top > vh * 0.95) armed.current = true;
+    if (!armed.current || top > vh * 0.7) return;
+    armed.current = false;
+    if (top < -vh * 0.2 || !scrollsByHand()) return;
+    const way = height - vh * 0.65;                    // the same way that useScroll measures above
+    pullTo(window.scrollY + top - vh * 0.35 + way * COMPLETE, 1.9);
+  });
 
   return (
-    <div ref={wrapperRef} className={styles.introWrapper}>
-      <div className={styles.stickyContainer}>
-        {!isMobile ? (
-          <div className={styles.canvasContainer}>
-            <Suspense fallback={null}>
-              <Canvas
-                camera={{ position: [0, 3, 18], fov: 35 }}
-                dpr={[1, 2]}
-                gl={{
-                  alpha: true,
-                  antialias: true,
-                  powerPreference: 'high-performance',
-                }}
-                onCreated={({ gl }) => {
-                  gl.setClearColor(new THREE.Color(0x000000), 0);
-                  gl.toneMapping = THREE.NoToneMapping;
-                  gl.outputColorSpace = THREE.SRGBColorSpace;
-                }}
-              >
-                <CampusScene progressRef={progressRef} />
-              </Canvas>
-            </Suspense>
-          </div>
-        ) : (
-          <div className={styles.mobileFallback}>
-            <div className={styles.mobileIcon}>🏛️</div>
-          </div>
-        )}
-
-        <div className={styles.titleContainer}>
-          <h2 ref={titleRef} className={styles.introTitle}>
-            {t('studiesIntroTitle')}
-          </h2>
+    <div ref={wrap} className={styles.wrap}>
+      <div ref={near} className={styles.pin}>
+        <h2 className={styles.title}>{t('studiesIntroTitle')}</h2>
+        <div className={styles.stage}>
+          {visible && (
+            <Safe broken={<img className={styles.still} src="/models/campus.webp" alt={ARIA[language]} />}>
+              <Stage3D camera={CAMERA} controls={false} shadows label={ARIA[language]}>
+                <CampusModel drive={drive} apiRef={api} />
+              </Stage3D>
+            </Safe>
+          )}
         </div>
       </div>
     </div>

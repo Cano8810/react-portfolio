@@ -29,6 +29,9 @@ export const ThemeProvider = ({ children }) => {
     // Apply theme to document
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
+    // Safari colours its bars with this
+    const page = getComputedStyle(document.documentElement).getPropertyValue('--color-background').trim();
+    if (page) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page);
   }, [theme]);
 
   const toggleTheme = () => {

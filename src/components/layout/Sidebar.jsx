@@ -1,50 +1,93 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiBriefcase, FiUser, FiBook, FiFileText, FiMail, FiMenu, FiX, FiMoon, FiSun, FiSettings, FiLock, FiHome } from 'react-icons/fi';
+import { FiActivity, FiAward, FiBook, FiFolder, FiHome, FiLock, FiMail, FiMenu, FiMoon, FiSettings, FiSun, FiUser, FiX } from 'react-icons/fi';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import MetallicPaint from '../ui/MetallicPaint';
+import Glass from './Glass';
 import styles from './Sidebar.module.css';
 
-// Custom Interface Studios Icon
-const InterfaceStudiosIcon = ({ size = 20, className }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="70 88 105 80"
-    width={size}
-    height={size}
-    className={className}
-    style={{ minWidth: size }}
-  >
-    <path fill="currentColor" d="M 130.9 132.4 L 115.4 132.4 L 113.6 131.9 L 113.8 127.4 L 118.6 125.1 L 118.4 101.8 L 113.7 99.1 L 114.0 94.4 L 131.3 94.8 L 131.3 99.0 L 126.8 101.6 L 126.9 125.1 L 131.3 127.8 L 130.9 132.4 Z"/>
-    <path fill="currentColor" d="M 167.2 161.1 L 77.9 161.1 L 77.2 160.4 L 77.6 159.1 L 77.1 159.6 L 77.1 159.0 L 78.4 158.2 L 167.4 158.3 L 167.9 158.9 L 167.9 160.4 L 167.2 161.1 Z"/>
-  </svg>
-);
+const SECTIONS = ['hero', 'about', 'work', 'studies', 'lab', 'profile', 'vault', 'contact'];
+// The two 3D stories belong to the section they lead into
+const PART_OF = { maschine: 'work', roboter: 'lab' };
+const WATCHED = [...SECTIONS, ...Object.keys(PART_OF)];
 
-const Sidebar = () => {
+const Sidebar = ({ onNavigate, caseOpen }) => {
   const { theme, toggleTheme } = useTheme();
   const { language, changeLanguage, t, languages } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1025px)').matches);
+  const [section, setSection] = useState('hero');
+  const [over, setOver] = useState('page');
 
-  const links = [
-    { label: t('home'), href: '#hero', icon: FiHome },
-    { label: t('about'), href: '#about', icon: FiUser },
-    { label: t('work'), href: '#work', icon: FiBriefcase },
-    { label: t('vault'), href: '#vault', icon: FiLock },
-    { label: t('studies'), href: '#studies', icon: FiBook },
-    { label: t('interfaceStudios'), href: '#interface-studios', icon: InterfaceStudiosIcon },
-    { label: t('contact'), href: '#contact', icon: FiMail },
-  ];
+  const updateSidebarWidthVar = (width) => {
+    const px = typeof width === 'number' ? `${width}px` : width;
+    document.documentElement.style.setProperty('--sidebar-width-current', px);
+  };
 
-  const handleLinkClick = (e, href) => {
-    e.preventDefault();
-    setIsOpen(false);
+  useEffect(() => {
+    const applySidebarState = () => {
+      const isDesktop = window.matchMedia('(min-width: 1025px)').matches;
+      setDesktop(isDesktop);
+      document.documentElement.setAttribute(
+        'data-sidebar-expanded',
+        isDesktop && isOpen ? 'true' : 'false'
+      );
+      if (!isDesktop) {
+        updateSidebarWidthVar('60px');
+      }
+    };
 
-    const element = document.querySelector(href);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    applySidebarState();
+    window.addEventListener('resize', applySidebarState);
+
+    return () => {
+      window.removeEventListener('resize', applySidebarState);
+      document.documentElement.setAttribute('data-sidebar-expanded', 'false');
+      updateSidebarWidthVar('60px');
+    };
+  }, [isOpen]);
+
+  // Marks the section in the middle of the screen. Sections load lazily, so look for new ones.
+  useEffect(() => {
+    if (caseOpen) return undefined;
+    const seen = new Set();
+    const crossing = new Set();
+    const zones = new Set();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => { crossing[isIntersecting ? 'add' : 'delete'](target); });
+      // Sections may overlap while one slides over the other: the later one lies on top
+      const [top] = [...crossing].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1));
+      if (top) setSection(PART_OF[top.id] || top.id);
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    // Areas marked data-dark-zone stay anthracite in both themes, so the glass turns dark above them
+    const dark = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => { zones[isIntersecting ? 'add' : 'delete'](target); });
+      setOver(zones.size ? 'dark' : 'page');
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    const collect = () => {
+      document.querySelectorAll('[data-dark-zone]').forEach((el) => {
+        if (!seen.has(el)) { seen.add(el); dark.observe(el); }
+      });
+      WATCHED.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !seen.has(id)) { seen.add(id); observer.observe(el); }
+      });
+      if (WATCHED.every((id) => seen.has(id))) window.clearInterval(timer);
+    };
+    const timer = window.setInterval(collect, 600);
+    collect();
+    return () => { window.clearInterval(timer); observer.disconnect(); dark.disconnect(); setOver('page'); };
+  }, [caseOpen]);
+
+  const icons = { hero: FiHome, about: FiUser, work: FiFolder, lab: FiActivity, studies: FiBook, profile: FiAward, vault: FiLock, contact: FiMail };
+  const links = SECTIONS.map((id) => ({ targetId: id, label: t(id === 'hero' ? 'home' : id), icon: icons[id] }));
+  const current = caseOpen ? 'work' : section;
+
+  const handleLinkClick = (targetId) => {
+    if (!desktop) setIsOpen(false);
+    onNavigate(targetId);
   };
 
   return (
@@ -53,7 +96,8 @@ const Sidebar = () => {
       <button
         className={styles.mobileMenuButton}
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Toggle menu"
+        aria-label={t('toggleMenu')}
+        aria-expanded={isOpen}
       >
         {isOpen ? <FiX size={24} /> : <FiMenu size={24} />}
       </button>
@@ -74,19 +118,29 @@ const Sidebar = () => {
       {/* Sidebar */}
       <motion.nav
         className={styles.sidebar}
+        data-over={desktop ? over : 'page'}
         initial={false}
         animate={{
-          width: isOpen ? 280 : 60,
-          x: 0,
+          width: isOpen || !desktop ? 280 : 60,
+          x: desktop || isOpen ? 0 : -350,
         }}
-        onMouseEnter={() => setIsOpen(true)}
-        onMouseLeave={() => setIsOpen(false)}
+        inert={desktop || isOpen ? undefined : ''}
+        onUpdate={(latest) => {
+          if (typeof latest.width === 'number') {
+            updateSidebarWidthVar(latest.width);
+          }
+        }}
+        onMouseEnter={() => desktop && setIsOpen(true)}
+        onMouseLeave={() => desktop && setIsOpen(false)}
+        onFocus={(event) => desktop && event.target.matches(':focus-visible') && setIsOpen(true)}
+        onBlur={(event) => desktop && !event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover') && setIsOpen(false)}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
+        <Glass />
         <div className={styles.sidebarContent}>
           {/* Logo / Brand */}
           <div className={styles.brand}>
-            <div className={styles.logo} style={isOpen ? { width: 260, height: 160 } : undefined}>
+            <div className={styles.logo} style={isOpen ? (desktop ? { width: 260, height: 160 } : { width: 84, height: 52 }) : undefined}>
               <MetallicPaint
                 imageSrc="/Unterschrift.png"
                 lightColor="#ffffff"
@@ -102,7 +156,7 @@ const Sidebar = () => {
               />
             </div>
             <AnimatePresence>
-              {isOpen && (
+              {isOpen && desktop && (
                 <motion.span
                   className={styles.brandText}
                   initial={{ opacity: 0, height: 0 }}
@@ -121,12 +175,13 @@ const Sidebar = () => {
             {links.map((link) => {
               const Icon = link.icon;
               return (
-                <a
-                  key={link.href}
-                  href={link.href}
+                <button
+                  key={link.targetId}
+                  type="button"
                   className={styles.link}
-                  onClick={(e) => handleLinkClick(e, link.href)}
-                  title={link.label}
+                  onClick={() => handleLinkClick(link.targetId)}
+                  aria-label={link.label}
+                  aria-current={current === link.targetId ? 'true' : undefined}
                 >
                   <Icon className={styles.linkIcon} size={20} />
                   <AnimatePresence>
@@ -142,7 +197,7 @@ const Sidebar = () => {
                       </motion.span>
                     )}
                   </AnimatePresence>
-                </a>
+                </button>
               );
             })}
           </div>
@@ -152,8 +207,8 @@ const Sidebar = () => {
             <button
               onClick={() => setShowSettings(!showSettings)}
               className={styles.settingsButton}
-              aria-label="Settings"
-              title={t('settings')}
+              aria-label={t('settings')}
+              aria-expanded={showSettings && isOpen}
             >
               <FiSettings className={`${styles.linkIcon} ${showSettings ? styles.rotating : ''}`} size={20} />
               <AnimatePresence>
@@ -207,9 +262,10 @@ const Sidebar = () => {
                         <button
                           key={lang.code}
                           onClick={() => changeLanguage(lang.code)}
+                          lang={lang.code}
+                          aria-pressed={language === lang.code}
                           className={`${styles.languageOption} ${language === lang.code ? styles.active : ''}`}
                         >
-                          <span className={styles.flag}>{lang.flag}</span>
                           <span>{lang.name}</span>
                         </button>
                       ))}

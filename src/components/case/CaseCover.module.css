@@ -1,0 +1,49 @@
+.cover {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--panel-2);
+}
+
+.cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Drawings and charts keep their white paper in both themes */
+.paper {
+  background: #fdfdfc;
+}
+
+.paper img {
+  object-fit: contain;
+  padding: 6%;
+}
+
+.figure {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding: clamp(1rem, 6cqi, 2rem);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.figure strong {
+  font-size: clamp(2rem, 25cqi, 7rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure span {
+  font-size: 0.95rem;
+  line-height: 1.35;
+}

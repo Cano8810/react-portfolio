@@ -208,24 +208,25 @@ function processImage(img) {
     }
   }
 
+  // Only pixels inside the shape are relaxed; everything else stays 0.
+  const interior = [];
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const idx = y * width + x;
+      if (shapeMask[idx] && !boundaryMask[idx]) interior.push(idx);
+    }
+  }
+
   const u = new Float32Array(size);
   const ITERATIONS = 200;
   const C = 0.01;
   const omega = 1.85;
 
   for (let iter = 0; iter < ITERATIONS; iter++) {
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const idx = y * width + x;
-        if (!shapeMask[idx] || boundaryMask[idx]) continue;
-        const sum =
-          (shapeMask[idx + 1] ? u[idx + 1] : 0) +
-          (shapeMask[idx - 1] ? u[idx - 1] : 0) +
-          (shapeMask[idx + width] ? u[idx + width] : 0) +
-          (shapeMask[idx - width] ? u[idx - width] : 0);
-        const newVal = (C + sum) / 4;
-        u[idx] = omega * newVal + (1 - omega) * u[idx];
-      }
+    for (let i = 0; i < interior.length; i++) {
+      const idx = interior[i];
+      const sum = u[idx + 1] + u[idx - 1] + u[idx + width] + u[idx - width];
+      u[idx] = omega * ((C + sum) / 4) + (1 - omega) * u[idx];
     }
   }
 
@@ -283,6 +284,7 @@ export default function MetallicPaint({
   const animTimeRef = useRef(0);
   const lastTimeRef = useRef(0);
   const rafRef = useRef(null);
+  const drawRef = useRef(null);
   const imgDataRef = useRef(null);
   const speedRef = useRef(speed);
   const mouseRef = useRef({ x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5 });
@@ -302,7 +304,7 @@ export default function MetallicPaint({
     const canvas = canvasRef.current;
     if (!canvas) return false;
 
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: true });
     if (!gl) return false;
 
     const compile = (src, type) => {
@@ -383,14 +385,26 @@ export default function MetallicPaint({
 
     const canvas = canvasRef.current;
     const gl = glRef.current;
-    const side = 1000 * devicePixelRatio;
-    canvas.width = side;
-    canvas.height = side;
-    gl.viewport(0, 0, side, side);
+
+    // Render at the size that is actually shown (2x supersampled), rounded to
+    // steps so the buffer is not reallocated on every frame of a transition.
+    const resize = () => {
+      const shown = Math.min(canvas.clientWidth, canvas.clientHeight) * devicePixelRatio * 2;
+      const side = Math.min(1024, Math.max(128, Math.ceil(shown / 128) * 128));
+      if (canvas.width === side && canvas.height === side) return;
+      canvas.width = side;
+      canvas.height = side;
+      gl.viewport(0, 0, side, side);
+      drawRef.current?.();
+    };
+    resize();
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
 
     setReady(true);
 
     return () => {
+      resizeObserver.disconnect();
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       if (textureRef.current && glRef.current) {
         glRef.current.deleteTexture(textureRef.current);
@@ -477,8 +491,16 @@ export default function MetallicPaint({
 
     canvas.addEventListener('mousemove', handleMouseMove);
 
+    const draw = () => {
+      gl.uniform1f(u.u_time, animTimeRef.current);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    drawRef.current = draw;
+
     const render = time => {
+      rafRef.current = requestAnimationFrame(render);
       const delta = time - lastTimeRef.current;
+      if (delta < 1000 / 30 - 1) return;
       lastTimeRef.current = time;
 
       if (mouseAnimRef.current) {
@@ -489,9 +511,7 @@ export default function MetallicPaint({
         animTimeRef.current += delta * speedRef.current;
       }
 
-      gl.uniform1f(u.u_time, animTimeRef.current);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      rafRef.current = requestAnimationFrame(render);
+      draw();
     };
 
     lastTimeRef.current = performance.now();
@@ -499,6 +519,7 @@ export default function MetallicPaint({
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      drawRef.current = null;
       canvas.removeEventListener('mousemove', handleMouseMove);
     };
   }, [ready, textureReady]);

@@ -29,6 +29,10 @@ export function HoverBorderGradient({
       }
 
       const delta = timestamp - lastTimeRef.current;
+      if (delta < 1000 / 30 - 1) {
+        animationRef.current = requestAnimationFrame(animate);
+        return;
+      }
       lastTimeRef.current = timestamp;
 
       const speed = isHoveredRef.current ? 180 : 45;
