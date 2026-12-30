@@ -4,6 +4,8 @@ import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import useInView from '../../hooks/useInView';
 import setUpCanvas from './setUpCanvas';
 import WarmUp from './WarmUp';
+import KeepUp from './KeepUp';
+import { useSharpness } from './quality';
 
 /* Lets touch users keep scrolling the page: only horizontal drags turn the model. */
 function TouchScroll() {
@@ -19,13 +21,14 @@ function TouchScroll() {
    The studio light is built from panels, so no HDR file has to be loaded. */
 export default function Stage3D({ children, camera, controls = true, controlProps, className, label, shadows = false }) {
   const ref = useRef(null);
+  const dpr = useSharpness();
   const inView = useInView(ref, '80px');
   return (
     <div ref={ref} className={className} style={{ position: 'absolute', inset: 0 }} role="img" aria-label={label}>
       <Canvas
         frameloop={inView ? 'demand' : 'never'}
         shadows={shadows ? 'soft' : false}
-        dpr={[1, 1.6]}
+        dpr={dpr}
         camera={camera}
         onCreated={setUpCanvas}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
@@ -54,6 +57,7 @@ export default function Stage3D({ children, camera, controls = true, controlProp
         </Environment>
         {children}
         <WarmUp />
+        <KeepUp />
         {controls && <OrbitControls makeDefault enablePan={false} enableZoom={false} enableDamping dampingFactor={0.12} {...controlProps} />}
         <TouchScroll />
       </Canvas>

@@ -6,6 +6,10 @@ import { BallCollider, CuboidCollider, Physics, RigidBody, useRopeJoint, useSphe
 import { MeshLineGeometry, MeshLineMaterial } from 'meshline';
 import * as THREE from 'three';
 import setUpCanvas from '../three/setUpCanvas';
+import KeepUp from '../three/KeepUp';
+import WarmUp from '../three/WarmUp';
+import { useSharpness } from '../three/quality';
+import { modelUrl } from '../../data/models';
 
 extend({ MeshLineGeometry, MeshLineMaterial });
 
@@ -21,11 +25,12 @@ const layer = { position: 'fixed', inset: 0, zIndex: 3 };
    The canvas never blocks anything: only a grab at the card itself is caught.
    `slot` is the element the strap comes out of. The camera follows it while the page scrolls. */
 function Lanyard({ slot, active = true, front = DEFAULT_FRONT, back = DEFAULT_BACK }) {
+  const dpr = useSharpness();
   return (
     <Canvas
       style={{ ...layer, visibility: active ? 'visible' : 'hidden' }}
       camera={{ fov: FOV, position: [0, 0, 13] }}
-      dpr={[1, 1.5]}
+      dpr={dpr}
       frameloop={active ? 'always' : 'never'}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       flat
@@ -35,6 +40,7 @@ function Lanyard({ slot, active = true, front = DEFAULT_FRONT, back = DEFAULT_BA
       aria-hidden="true"
     >
       <Follow slot={slot} />
+      <KeepUp />
       <ambientLight intensity={Math.PI} />
       <Physics gravity={GRAVITY} timeStep={1 / 60}>
         <Band front={front} back={back} active={active} />
@@ -45,6 +51,7 @@ function Lanyard({ slot, active = true, front = DEFAULT_FRONT, back = DEFAULT_BA
         <Lightformer intensity={3} color="white" position={[1, 1, 1]} rotation={[0, 0, Math.PI / 3]} scale={[100, 0.1, 1]} />
         <Lightformer intensity={10} color="white" position={[-10, 0, 14]} rotation={[0, Math.PI / 2, Math.PI / 3]} scale={[100, 10, 1]} />
       </Environment>
+      <WarmUp />
     </Canvas>
   );
 }
@@ -108,7 +115,7 @@ function Band({ maxSpeed = 50, active, front, back }) {
   const card = useRef();
   const hook = useRef();
   const grab = useRef(null);      // { x, y, dx, dy } while the card is held, `back` on its way home
-  const { nodes, materials } = useGLTF('/card.glb');
+  const { nodes, materials } = useGLTF(modelUrl('card'), false, true);
   const { size } = useThree();
   const [texture] = useState(strapTexture);
   useEffect(() => () => texture.dispose(), [texture]);

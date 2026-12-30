@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import { modelUrl } from '../../data/models';
 
 const { damp, smoothstep, lerp } = THREE.MathUtils;
 const SCALE = 0.0128;
@@ -12,7 +13,7 @@ const FRONT = Math.PI / 2;            // turns the side with the entrance toward
    From COMPLETE on nothing moves any more: the finished campus stays as it is. */
 const COMPLETE = 0.84;                 // the same value as in StudiesIntro
 export default function CampusModel({ drive, apiRef }) {
-  const { scene } = useGLTF('/models/campus.glb', false, true);
+  const { scene } = useGLTF(modelUrl('campus'), false, true);
   const { invalidate, size } = useThree();
   const root = useRef();
   const now = useRef(null);

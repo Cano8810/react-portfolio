@@ -300,32 +300,28 @@ export default function MetallicPaint({
     mouseAnimRef.current = mouseAnimation;
   }, [mouseAnimation]);
 
-  const initGL = useCallback(() => {
+  /* This is a large shader. Every question about it makes the page wait for the graphics driver and
+     its answer, so nothing is asked before the driver says that it is done. */
+  const initGL = useCallback(async isAlive => {
     const canvas = canvasRef.current;
     if (!canvas) return false;
 
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: true });
     if (!gl) return false;
-
-    const compile = (src, type) => {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-        console.error(gl.getShaderInfoLog(s));
-        return null;
-      }
-      return s;
-    };
-
-    const vs = compile(vertexShader, gl.VERTEX_SHADER);
-    const fs = compile(fragmentShader, gl.FRAGMENT_SHADER);
-    if (!vs || !fs) return false;
+    const parallel = gl.getExtension('KHR_parallel_shader_compile');
 
     const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
+    [[vertexShader, gl.VERTEX_SHADER], [fragmentShader, gl.FRAGMENT_SHADER]].forEach(([source, type]) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(prog, shader);
+    });
     gl.linkProgram(prog);
+    while (parallel && !gl.isContextLost() && !gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      if (!isAlive()) return false;
+    }
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
       console.error(gl.getProgramInfoLog(prog));
       return false;
@@ -381,30 +377,33 @@ export default function MetallicPaint({
   }, []);
 
   useEffect(() => {
-    if (!initGL()) return;
+    let alive = true;
+    let resizeObserver;
+    initGL(() => alive).then(done => {
+      if (!done || !alive) return;
+      const canvas = canvasRef.current;
+      const gl = glRef.current;
 
-    const canvas = canvasRef.current;
-    const gl = glRef.current;
-
-    // Render at the size that is actually shown (2x supersampled), rounded to
-    // steps so the buffer is not reallocated on every frame of a transition.
-    const resize = () => {
-      const shown = Math.min(canvas.clientWidth, canvas.clientHeight) * devicePixelRatio * 2;
-      const side = Math.min(1024, Math.max(128, Math.ceil(shown / 128) * 128));
-      if (canvas.width === side && canvas.height === side) return;
-      canvas.width = side;
-      canvas.height = side;
-      gl.viewport(0, 0, side, side);
-      drawRef.current?.();
-    };
-    resize();
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
-
-    setReady(true);
+      // Render at the size that is actually shown (2x supersampled), rounded to
+      // steps so the buffer is not reallocated on every frame of a transition.
+      const resize = () => {
+        const shown = Math.min(canvas.clientWidth, canvas.clientHeight) * devicePixelRatio * 2;
+        const side = Math.min(1024, Math.max(128, Math.ceil(shown / 128) * 128));
+        if (canvas.width === side && canvas.height === side) return;
+        canvas.width = side;
+        canvas.height = side;
+        gl.viewport(0, 0, side, side);
+        drawRef.current?.();
+      };
+      resize();
+      resizeObserver = new ResizeObserver(resize);
+      resizeObserver.observe(canvas);
+      setReady(true);
+    });
 
     return () => {
-      resizeObserver.disconnect();
+      alive = false;
+      resizeObserver?.disconnect();
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       if (textureRef.current && glRef.current) {
         glRef.current.deleteTexture(textureRef.current);

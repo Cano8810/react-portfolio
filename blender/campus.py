@@ -439,7 +439,7 @@ bpy.data.objects.remove(plate)
 ground.hide_render = False
 bumps = fine * 0.5 + np.where(lawn, mid, 0) * 0.8 + np.where(slabs < 0.06, -0.3, 0) * ~road * ~lawn + kerb * 0.4
 small = lambda a: a[::2, ::2]
-tx.dress(SURFACE, (tx.image('surface', paint * (0.42 + 0.58 * np.clip(ao, 0, 1) ** 0.8)[..., None]), tx.normal('surface_n', small(bumps), 1.6), tx.orm('surface_o', small(0.95 - 0.12 * road))), 0.7)
+tx.dress(SURFACE, (tx.image('surface', paint * (0.42 + 0.58 * np.clip(ao, 0, 1) ** 0.8)[..., None]), tx.normal('surface_n', small(small(bumps)), 0.8), tx.orm('surface_o', small(0.95 - 0.12 * road))), 0.7)
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 export(os.path.join(root, 'public', 'models', 'campus.glb'), 'WEBP', 80)

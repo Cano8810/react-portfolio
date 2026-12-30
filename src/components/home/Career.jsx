@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useLanguage } from '../../context/LanguageContext';
 import { timeline } from '../../data/profile';
-import useInView from '../../hooks/useInView';
 import ArrowText from '../ui/ArrowText';
 import CaseLink from '../case/CaseLink';
 import s from './Career.module.css';
@@ -16,18 +15,16 @@ const TXT = {
   tr: { title: 'Özgeçmiş', place: 'Hamburg’daki sokağım', pending: 'Fotoğraf yakında', portrait: 'Can Yildiz portresi' },
 };
 
+/* A moving picture instead of a video: starting the video decoder held the whole page for a second.
+   Made with: ffmpeg -i about-loop.mp4 -an -vf scale=640:-2 -c:v libsvtav1 -crf 38 -preset 6 -pix_fmt yuv420p -loop 0 about-loop.avif */
 function Street({ caption }) {
-  const box = useRef(null);
   const still = useReducedMotion();
-  const near = useInView(box, '200px');
-  const video = useRef(null);
-  useEffect(() => {
-    if (near && !still) video.current.play().catch(() => {});
-    else video.current.pause();
-  }, [near, still]);
   return (
-    <figure ref={box} className={s.street}>
-      <video ref={video} src="/videos/about-loop.mp4" muted loop playsInline preload="metadata" aria-label={caption} />
+    <figure className={s.street}>
+      <picture>
+        {!still && <source srcSet="/videos/about-loop.avif" type="image/avif" />}
+        <img src="/videos/about-loop.webp" alt={caption} width="640" height="336" loading="lazy" decoding="async" />
+      </picture>
       <figcaption>{caption}</figcaption>
     </figure>
   );

@@ -1,10 +1,11 @@
+import { modelUrl } from './models';
 import T from './T.js';
 
 /* The two Blender models with the texts of their scroll sections.
    keys: [scroll progress, { cut, explode, yaw, spin }], interpolated in between. */
 export const drillHead = {
   id: 'maschine',
-  url: '/models/drill-head.glb',
+  url: modelUrl('drill-head'),
   slug: 'mehrspindelbohrkopf',
   side: 'left',
   camera: { position: [0, 2.5, 8.6], fov: 36 },
@@ -44,7 +45,7 @@ export const drillHead = {
 
 export const robot = {
   id: 'roboter',
-  url: '/models/robot.glb',
+  url: modelUrl('robot'),
   slug: 'autonome-navigation',
   side: 'right',
   camera: { position: [0, 4.4, 8.2], fov: 34 },

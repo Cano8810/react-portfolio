@@ -4,6 +4,7 @@ import { IconArrowRight, IconLock } from '@tabler/icons-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { ACCESS_CODE, entries } from '../../data/vault';
 import useOnScreen from '../../hooks/useOnScreen';
+import useSoon from '../../hooks/useSoon';
 import { scrollToSection } from '../../hooks/useSmoothScroll';
 import EyeToggle from '../ui/EyeToggle';
 import Safe from '../ui/Safe';
@@ -29,7 +30,8 @@ export default function PrivateArea() {
   const wrap = useRef(null);
   const input = useRef(null);
   const heading = useRef(null);
-  const [near, visible] = useOnScreen('900px');
+  const [near, close] = useOnScreen('900px');
+  const visible = useSoon(3500, true) || close;
   const drive = useRef({ build: still ? 1 : 0, open: 0 });
   const api = useRef(null);
   const [wide] = useState(() => window.matchMedia('(min-width: 861px)').matches);

@@ -12,6 +12,7 @@ import useSmoothScroll, { jumpTo, scrollToSection } from './hooks/useSmoothScrol
 import useHashRoute, { homeScroll, navigate } from './hooks/useHashRoute';
 import { LEAD } from './data/assembly';
 import { drillHead, robot } from './data/machines';
+import { modelUrl } from './data/models';
 import './styles/variables.css';
 import './styles/global.css';
 import './styles/animations.css';
@@ -54,6 +55,8 @@ function App() {
   // The first machine loads behind the intro, so it is there before anyone can scroll to it.
   useEffect(() => {
     if (slug || navigator.connection?.saveData) return;
+    // At once, the code that shows them takes longer. The campus is the largest model and comes right after.
+    fetch(drillHead.url).then((r) => r.arrayBuffer()).then(() => fetch(modelUrl('campus'))).catch(() => {});
     loadMachineStory().then(() => import('./components/three/ExplodeModel')).then((module) => module.default.preload(drillHead.url)).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -62,8 +65,8 @@ function App() {
   useEffect(() => {
     if (!revealApp || slug || navigator.connection?.saveData) return undefined;
     const timer = window.setTimeout(() => {
-      ['/models/campus.glb', robot.url].forEach((url) => fetch(url, { priority: 'low' }).catch(() => {}));
-    }, 2500);
+      [robot.url, modelUrl('vault-door')].forEach((url) => fetch(url, { priority: 'low' }).catch(() => {}));
+    }, 800);
     return () => window.clearTimeout(timer);
   }, [revealApp, slug]);
 
@@ -116,10 +119,10 @@ function App() {
                 {revealApp && (
                   <>
                     <Safe><AboutTransition /></Safe>
-                    <Safe><MachineStory machine={drillHead} tail={LEAD} early /></Safe>
+                    <Safe><MachineStory machine={drillHead} tail={LEAD} early={1200} /></Safe>
                     <Safe><FeaturedProjects /></Safe>
                     <Safe><Studies /></Safe>
-                    <Safe><MachineStory machine={robot} /></Safe>
+                    <Safe><MachineStory machine={robot} early={2700} /></Safe>
                     <Safe><LabSection /></Safe>
                     <Safe><Profile /></Safe>
                     <Safe><PrivateArea /></Safe>

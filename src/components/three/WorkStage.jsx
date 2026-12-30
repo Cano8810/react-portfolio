@@ -4,6 +4,8 @@ import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import MetalWall from './MetalWall';
 import setUpCanvas from './setUpCanvas';
+import KeepUp from './KeepUp';
+import { useSharpness } from './quality';
 
 /* One canvas for two things: the metal parts that fold together into the anthracite wall (MetalWall),
    and the ring of project pictures in front of it. One unit is one CSS pixel at depth 0.
@@ -158,12 +160,13 @@ function Lens() {
 
 /* `drive.current` holds { build, enter, pos, hover } and changes without rendering React. */
 export default function WorkStage({ drive, items, active, source }) {
+  const dpr = useSharpness();
   return (
     <Canvas
       style={{ position: 'absolute', inset: 0 }}
       flat
       shadows
-      dpr={[1, 1.5]}
+      dpr={dpr}
       frameloop={active ? 'always' : 'never'}
       camera={{ position: [0, 0, DEPTH], near: 200, far: 6000 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
@@ -173,6 +176,7 @@ export default function WorkStage({ drive, items, active, source }) {
       aria-hidden="true"
     >
       <Lens />
+      <KeepUp />
       <MetalWall drive={drive} />
       <Ring drive={drive} items={items} />
     </Canvas>

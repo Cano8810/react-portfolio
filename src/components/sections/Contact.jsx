@@ -5,6 +5,7 @@ import { content } from '../../data/content';
 import { useLanguage } from '../../context/LanguageContext';
 import useInView from '../../hooks/useInView';
 import useOnScreen from '../../hooks/useOnScreen';
+import useSoon from '../../hooks/useSoon';
 import { HoverBorderGradient } from '../ui/HoverBorderGradient';
 import BlurText from '../ui/BlurText';
 import Safe from '../ui/Safe';
@@ -18,7 +19,8 @@ const EMPTY = { name: '', email: '', inquiry: 'inquiryJob', message: '' };
 const Badge = () => {
   const { language } = useLanguage();
   const slot = useRef(null);
-  const [ref, near] = useOnScreen('300px');
+  const [ref, close] = useOnScreen('300px');
+  const near = useSoon(5100, true) || close;
   const inView = useInView(ref, '0px');
   const [wide] = useState(() => window.matchMedia('(min-width: 861px)').matches);
   return (

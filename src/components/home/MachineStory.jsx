@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
 import { PINNED } from '../../data/assembly';
 import useOnScreen from '../../hooks/useOnScreen';
+import useSoon from '../../hooks/useSoon';
 import Stage3D from '../three/Stage3D';
 import ExplodeModel from '../three/ExplodeModel';
 import Safe from '../ui/Safe';
@@ -20,16 +21,16 @@ const at = (keys, p) => {
 
 /* A pinned stage: scrolling cuts the machine open and pulls it apart, back and forth.
    `tail`: screens in percent the finished stage stays, while the next section builds up over it.
-   `early`: sets the stage up right after the intro instead of shortly before it scrolls into view. */
-export default function MachineStory({ machine, tail: wanted = 0, early = false }) {
+   `early`: sets the stage up this many milliseconds after the intro, not only when it comes near.
+   The curtain of the intro takes 1.15 s and stays smooth when the work starts behind it. */
+export default function MachineStory({ machine, tail: wanted = 0, early = 0 }) {
   const { l, t } = useLanguage();
   const { theme } = useTheme();
   const still = useReducedMotion();
   const [tail] = useState(() => (window.matchMedia(PINNED).matches ? wanted : 0));
   const wrap = useRef(null);
   const [near, close] = useOnScreen('900px');
-  const [ready, setReady] = useState(false);
-  const visible = close || ready;
+  const visible = useSoon(early, early > 1200) || close;
   const [step, setStep] = useState(0);
   const labelRefs = useRef([]);
   const api = useRef(null);
@@ -48,13 +49,6 @@ export default function MachineStory({ machine, tail: wanted = 0, early = false 
     drive.current.x = shift;
     api.current?.();
   }, [shift]);
-
-  // The curtain of the intro takes 1.15 s. It stays smooth when the work starts behind it.
-  useEffect(() => {
-    if (!early || navigator.connection?.saveData) return undefined;
-    const timer = window.setTimeout(() => setReady(true), 1200);
-    return () => window.clearTimeout(timer);
-  }, [early]);
 
   const { scrollYProgress } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
   const own = machine.steps.length * 105 - 100;

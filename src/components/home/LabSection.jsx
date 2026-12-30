@@ -59,7 +59,7 @@ export default function LabSection() {
             ))}
           </div>
           <div id="lab-panel" role="tabpanel" aria-labelledby={`tab-${active.id}`} className={s.panel}>
-            <Lab key={active.id} id={active.id} />
+            <Lab key={active.id} id={active.id} early={4300} />
             <CaseLink slug={active.slug} className={s.more}>{tr('readCase')}</CaseLink>
           </div>
         </div>

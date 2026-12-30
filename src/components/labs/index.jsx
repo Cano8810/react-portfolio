@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy } from 'react';
 import useOnScreen from '../../hooks/useOnScreen';
+import useSoon from '../../hooks/useSoon';
 import s from './labs.module.css';
 
 /* Every module is its own chunk and mounts shortly before it scrolls into view. */
@@ -44,8 +45,9 @@ class Boundary extends Component {
   }
 }
 
-export default function Lab({ id }) {
-  const [ref, near] = useOnScreen('500px');
+export default function Lab({ id, early = 0 }) {
+  const [ref, close] = useOnScreen('500px');
+  const near = useSoon(early, true) || close;
   const Module = registry[id];
   if (!Module) return null;
   const skeleton = <div className={`${s.lab} ${s.skeleton}`} aria-hidden="true" />;

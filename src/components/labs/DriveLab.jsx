@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
 import Stage3D from '../three/Stage3D';
+import { modelUrl } from '../../data/models';
 import { CELL, FIELD, MAP, ROBOT, drive, free, plan, scan } from './driveModel';
 import FitView from './FitView';
 import useDrag from './useDrag';
@@ -28,7 +29,7 @@ const turn = new THREE.Quaternion();
 const newRun = () => ({ pose: { x: -1.1, z: 1.1, a: 2.4 }, boxes: START(), target: [1, 0.85], path: null, stale: true, map: new Uint8Array(MAP * MAP), clock: 1, left: 0, right: 0, say: 0 });
 
 function Field({ run, dark, onStatus, apiRef }) {
-  const { scene } = useGLTF('/models/robot.glb', false, true);
+  const { scene } = useGLTF(modelUrl('robot'), false, true);
   const { invalidate } = useThree();
   const startDrag = useDrag();
   const robot = useRef();

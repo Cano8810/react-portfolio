@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import { modelUrl } from '../../data/models';
 
 const { damp, smoothstep, lerp } = THREE.MathUtils;
 const SCALE = 0.0135;
@@ -14,7 +15,7 @@ const turn = new THREE.Quaternion();
    build 0 to 1 puts the scattered parts together, open 0 to 1 turns the wheel,
    pulls the bolts back and swings the door. */
 export default function VaultDoor({ drive, apiRef, x = 0 }) {
-  const { scene } = useGLTF('/models/vault-door.glb', false, true);
+  const { scene } = useGLTF(modelUrl('vault-door'), false, true);
   const { invalidate, size } = useThree();
   const root = useRef();
   const pivot = useRef();

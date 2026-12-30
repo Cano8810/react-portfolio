@@ -3,6 +3,7 @@ import { useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
 import { useLanguage } from '../../context/LanguageContext';
 import { pullTo, scrollsByHand } from '../../hooks/useSmoothScroll';
 import useOnScreen from '../../hooks/useOnScreen';
+import useSoon from '../../hooks/useSoon';
 import Safe from '../ui/Safe';
 import styles from './StudiesIntro.module.css';
 
@@ -21,7 +22,8 @@ const StudiesIntro = () => {
   const { t, language } = useLanguage();
   const still = useReducedMotion();
   const wrap = useRef(null);
-  const [near, visible] = useOnScreen('900px');
+  const [near, close] = useOnScreen('900px');
+  const visible = useSoon(1900) || close;
   const drive = useRef(still ? COMPLETE : 0);
   const api = useRef(null);
 
