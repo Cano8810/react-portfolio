@@ -8,16 +8,16 @@ import styles from './AboutSection.module.css';
 
 const aboutData = {
   work: {
-    header: { left: 'Chronik', center: 'Designer', right: 'Gegenwärtig' },
+    header: { left: 'Chronik', center: 'Engineer', right: '' },
     items: [
-      { name: 'Interface Stdios', role: 'Web Designer', period: '2025–Present' },
-      { name: 'HAW Hamburg', role: 'Maschinenbau Student', period: '2021–Present' },
-      { name: 'Freelance', role: 'Frontend Entwickler', period: '2020–21' },
+      { name: 'Mechanical Engineering (B.Sc.)', role: 'HAW Hamburg', period: '2022-Present' },
+      { name: 'Founder - Interface Studios', role: 'Web & AI Systems', period: '2025-Present' },
+      { name: 'Mobility Operations - Miles', role: '', period: '2024-2025' },
+      { name: 'Digital Strategy - TES', role: '', period: '2024' },
     ],
   },
-
   online: [
-    { name: 'canyildiz2002@gmail.com', action: 'E-Mail', url: 'mailto:canyildiz2002@gmail.com' },
+    { name: 'can.yildiz@haw-hamburg.de', action: 'E-Mail', url: 'mailto:can.yildiz@haw-hamburg.de' },
     { name: 'Twitter', action: 'Folgen', url: 'https://twitter.com/canyildiz' },
     { name: 'Instagram', action: 'Folgen', url: 'https://instagram.com/canyildiz' },
     { name: 'LinkedIn', action: 'Folgen', url: 'https://linkedin.com/in/canyildiz' },
@@ -29,7 +29,7 @@ const aboutData = {
   },
 
   extras: [
-    { name: 'Resume', action: 'Download', url: '/documents/Resume Can Yildiz.pdf' },
+    { name: 'Resume', action: 'Download', url: '/documents/Lebenslauf-Can-Yildiz.pdf' },
     { name: 'Portfolio-Broschüre', action: 'Link', url: '/documents/portfolio.pdf' },
   ],
 };
@@ -57,7 +57,13 @@ const TableRow = ({ left, center, right, rightAction, href, isHeader }) => {
 
   if (href) {
     return (
-      <a href={href} className={styles.rowLink} target="_blank" rel="noopener noreferrer">
+      <a
+        href={href}
+        className={styles.rowLink}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-cursor="selectable"
+      >
         {content}
       </a>
     );
@@ -70,7 +76,7 @@ const TableRow = ({ left, center, right, rightAction, href, isHeader }) => {
 // ============================================
 
 const AboutSection = () => {
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
   const [videoError, setVideoError] = useState(false);
   const [imageError, setImageError] = useState(false);
 
@@ -91,7 +97,7 @@ const AboutSection = () => {
         {/* LEFT: Photo Column */}
         <div className={styles.leftColumn}>
           {/* Photo */}
-          <div className={styles.photoFrame}>
+          <div className={styles.photoFrame} data-cursor="media">
             {!imageError ? (
               <img
                 src="/images/about-portrait.jpg"
@@ -153,7 +159,7 @@ const AboutSection = () => {
           <div className={styles.label}>{labels.where}</div>
           <div className={styles.content}>
             <div className={styles.mediaWrapper}>
-              <div className={styles.mediaContainer}>
+              <div className={styles.mediaContainer} data-cursor="media">
                 {!videoError ? (
                   <video
                     autoPlay
@@ -199,3 +205,8 @@ const AboutSection = () => {
 };
 
 export default AboutSection;
+
+
+
+
+

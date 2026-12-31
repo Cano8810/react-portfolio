@@ -1,0 +1,81 @@
+/* Infinite Layers Grid ─ adapted from Codrops/JorgeCapillo */
+
+.grid {
+  width: 100%;
+  height: 100%;
+  display: inline-block;
+  white-space: nowrap;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  cursor: grab;
+}
+
+.grid.dragging {
+  cursor: grabbing;
+}
+
+.item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  white-space: normal;
+}
+
+.itemWrapper {
+  will-change: transform;
+}
+
+.itemImage {
+  overflow: hidden;
+}
+
+.itemImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Caption text with line-mask reveal animation */
+.item small {
+  width: 100%;
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.55);
+  font-family: 'Roboto Mono', monospace;
+  letter-spacing: 0.02em;
+}
+
+/* Line mask: each line is wrapped in a mask div with overflow hidden */
+.lineMask {
+  overflow: hidden;
+  transition: transform 2s cubic-bezier(0.6, 0.14, 0, 1);
+}
+
+.line {
+  display: block;
+  transition: transform 2s cubic-bezier(0.6, 0.14, 0, 1);
+}
+
+/* When caption is NOT visible, lines are pushed down out of view */
+.captionHidden .lineMask {
+  transform: translateY(100%);
+}
+
+.captionHidden .line {
+  transform: translateY(110%);
+}
+
+/* When caption IS visible, lines slide into view */
+.captionVisible .lineMask {
+  transform: translateY(0);
+}
+
+.captionVisible .line {
+  transform: translateY(0);
+}

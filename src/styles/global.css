@@ -9,9 +9,22 @@
 
 /* HTML & Body */
 html {
-  scroll-behavior: smooth;
+  position: relative;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+:root {
+  --sidebar-left-offset: 1rem;
+  --sidebar-width-collapsed: 60px;
+  --sidebar-width-current: 60px;
+  --sidebar-main-gap: 12px;
+  --main-sidebar-shift: 0px;
+}
+
+html[data-sidebar-expanded='true'] {
+  --sidebar-width-current: 280px;
+  --main-sidebar-shift: 0px;
 }
 
 body {
@@ -37,6 +50,7 @@ h6 {
   line-height: var(--line-height-tight);
   color: var(--color-text-primary);
   margin-bottom: var(--spacing-md);
+  text-wrap: balance;
 }
 
 h1 {
@@ -147,7 +161,13 @@ main {
 
 @media (min-width: 1025px) {
   main {
-    margin-left: 0;
+    margin-left: var(--main-sidebar-shift);
+  }
+}
+
+@media (max-width: 1024px) {
+  main {
+    margin-left: 0 !important;
   }
 }
 
@@ -211,6 +231,7 @@ section {
   section {
     padding: var(--spacing-2xl) 0;
   }
+
 }
 
 @media (max-width: 480px) {
@@ -226,12 +247,12 @@ section {
 /* Selection */
 ::selection {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 ::-moz-selection {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 /* Scrollbar Styling */
@@ -262,37 +283,146 @@ section {
   outline-offset: 2px;
 }
 
-/* Credit Link - Top Right */
+/* Credit, top right. Scrolls away with the page. */
 .credit-link {
-  position: fixed;
+  position: absolute;
   top: 1.5rem;
   right: 1.5rem;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  padding: 0.6rem 1.2rem;
-  border-radius: 50px;
-  background-color: rgba(0, 0, 0, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  cursor: pointer;
+  z-index: 20;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  transition: border-color 220ms;
 }
 
 .credit-link:hover {
-  background-color: rgba(0, 0, 0, 0.5);
-  transform: scale(1.05);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--accent);
 }
 
 .credit-text {
   display: inline-block;
-  color: #ffffff;
   font-size: 0.85rem;
   font-weight: 500;
-  transition: color 0.3s ease;
 }
 
+.credit-text,
 .credit-char {
-  color: #ffffff;
+  color: var(--ink);
+}
+
+/* Global custom cursor */
+.global-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  mix-blend-mode: difference;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  z-index: 99999;
+  opacity: 0;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  transition: opacity 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.has-global-cursor,
+  body.has-global-cursor * {
+    cursor: none !important;
+  }
+}
+
+/* Dialogs sit above the custom cursor, so they show the normal one. */
+@media (hover: hover) and (pointer: fine) {
+  body.has-global-cursor dialog,
+  body.has-global-cursor dialog * {
+    cursor: zoom-out !important;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .global-cursor {
+    display: none;
+  }
+}
+
+/* Shared headings and buttons of the portfolio sections */
+.section-title {
+  font-size: clamp(2.1rem, 4.6vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin: 0 0 1.25rem;
+  color: var(--ink);
+}
+
+.section-lead {
+  max-width: 60ch;
+  margin: 0;
+  font-size: clamp(1.02rem, 1.2vw, 1.15rem);
+  line-height: 1.65;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  transition: background 220ms var(--ease-out), border-color 220ms, color 220ms, transform 160ms var(--ease-out);
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: var(--cta);
+  border-color: var(--cta);
+  color: var(--on-cta);
+}
+
+.btn-primary:hover {
+  background: var(--cta-hover);
+  color: var(--on-cta);
+}
+
+/* Page change between home and case study */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+
+::view-transition-group(case-cover) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

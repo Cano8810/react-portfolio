@@ -38,6 +38,7 @@ export default function DecryptedText({
   const [revealedIndices, setRevealedIndices] = useState(new Set());
   const [hasAnimated, setHasAnimated] = useState(false);
   const containerRef = useRef(null);
+  const pointerInsideRef = useRef(false);
 
   useEffect(() => {
     let interval;
@@ -123,6 +124,9 @@ export default function DecryptedText({
             } else {
               clearInterval(interval);
               setIsScrambling(false);
+              if (!pointerInsideRef.current) {
+                setIsHovering(false);
+              }
               return prevRevealed;
             }
           } else {
@@ -132,6 +136,9 @@ export default function DecryptedText({
               clearInterval(interval);
               setIsScrambling(false);
               setDisplayText(text);
+              if (!pointerInsideRef.current) {
+                setIsHovering(false);
+              }
             }
             return prevRevealed;
           }
@@ -182,8 +189,14 @@ export default function DecryptedText({
   const hoverProps =
     animateOn === 'hover' || animateOn === 'both'
       ? {
-          onMouseEnter: () => setIsHovering(true),
-          onMouseLeave: () => setIsHovering(false)
+          onMouseEnter: () => {
+            pointerInsideRef.current = true;
+            setIsHovering(true);
+          },
+          onMouseLeave: () => {
+            pointerInsideRef.current = false;
+            setIsHovering(false);
+          }
         }
       : {};
 

@@ -1,94 +1,73 @@
-.introWrapper {
-  height: 200vh;
+.wrap {
   position: relative;
-  background-color: var(--color-background);
+  height: 210vh;
 }
 
-.stickyContainer {
+.pin {
   position: sticky;
   top: 0;
   height: 100vh;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 100svh;
   overflow: hidden;
 }
 
-.canvasContainer {
+.stage {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
+  inset: 6vh 0 0;
 }
 
-.titleContainer {
-  position: relative;
-  z-index: 2;
+.still {
+  width: 100%;
+  height: 100%;
+  padding: 12vh 6vw 4vh;
+  object-fit: contain;
+}
+
+.title {
+  position: absolute;
+  top: 9vh;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  margin: 0;
   text-align: center;
+  font-size: clamp(3.2rem, 9vw, 6rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--ink);
   pointer-events: none;
 }
 
-.introTitle {
-  font-size: var(--font-size-7xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-  line-height: var(--line-height-tight);
-  letter-spacing: -0.02em;
-  margin: 0;
-  opacity: 0;
-  filter: blur(10px);
-}
-
-/* Mobile fallback */
-.mobileFallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 60%;
-}
-
-.mobileIcon {
-  font-size: 6rem;
-  opacity: 0.3;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .introWrapper {
-    height: 150vh;
+@media (max-width: 860px) {
+  .wrap {
+    height: 165vh;
   }
 
-  .introTitle {
-    font-size: var(--font-size-5xl);
-  }
-}
-
-@media (max-width: 480px) {
-  .introWrapper {
-    height: 120vh;
+  .title {
+    top: 19svh;
   }
 
-  .introTitle {
-    font-size: var(--font-size-4xl);
+  /* Ends just below the finished building, whose size follows the narrower side, so the text comes right after it.
+     The canvas reaches further down for the parts that are still flying. */
+  .pin {
+    height: calc(53svh + min(27vw, 23svh) + 1.5rem);
+    overflow: visible;
+  }
+
+  .stage {
+    inset: 24svh 0 auto;
+    height: 58svh;
+    pointer-events: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .introWrapper {
+  .wrap {
     height: auto;
-    min-height: 50vh;
   }
 
-  .stickyContainer {
+  .pin {
     position: relative;
-  }
-
-  .introTitle {
-    opacity: 1;
-    filter: none;
   }
 }

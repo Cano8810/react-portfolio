@@ -7,14 +7,14 @@
 .glowBorder {
   position: absolute;
   inset: 14px;
-  border-radius: 26px;
+  border-radius: var(--r-panel);
   background: conic-gradient(
     from var(--angle, 0deg),
     transparent 0deg,
     transparent 30deg,
-    rgba(255, 255, 255, 0.5) 55deg,
-    rgba(255, 255, 255, 0.9) 90deg,
-    rgba(255, 255, 255, 0.5) 125deg,
+    color-mix(in srgb, var(--accent) 50%, transparent) 55deg,
+    var(--accent) 90deg,
+    color-mix(in srgb, var(--accent) 50%, transparent) 125deg,
     transparent 150deg,
     transparent 360deg
   );
@@ -32,5 +32,5 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  border-radius: 30px;
+  border-radius: var(--r-panel);
 }

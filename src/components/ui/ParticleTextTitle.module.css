@@ -1,0 +1,42 @@
+@font-face {
+  font-family: "Sand";
+  src: url("/fonts/SAND____.TTF") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.wrapper {
+  --hero-left-bound: calc(var(--sidebar-left-offset) + var(--sidebar-width-collapsed));
+  width: calc(100vw - var(--hero-left-bound));
+  max-width: calc(100vw - var(--hero-left-bound));
+  height: clamp(360px, 58vh, 680px);
+  margin: 0 auto;
+  margin-top: -48px;
+  position: relative;
+  left: 50%;
+  transform: translateX(calc(-50% + (var(--hero-left-bound) / 2)));
+}
+
+.canvas {
+  position: absolute;
+  max-width: none;
+  display: block;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .wrapper {
+    height: clamp(280px, 46vh, 500px);
+    margin-top: -28px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .wrapper {
+    transform: none;
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+}

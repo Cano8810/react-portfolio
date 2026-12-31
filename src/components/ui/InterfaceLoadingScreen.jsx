@@ -63,7 +63,7 @@ const InterfaceLoadingScreen = () => {
     });
 
     return () => {
-      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+      tl.scrollTrigger?.kill();
       tl.kill();
     };
   }, []);
@@ -71,7 +71,7 @@ const InterfaceLoadingScreen = () => {
   return (
     <div ref={containerRef} className={styles.loadingContainer}>
       <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" className={styles.svg}>
-        <g fill="none" stroke="#fff" strokeWidth="1.5" strokeLinejoin="miter" strokeLinecap="butt">
+        <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="miter" strokeLinecap="butt">
           {/* Pfad 1 (Oben) - 3x für den Geistereffekt */}
           <path className="teil1" d=""/>
           <path className="teil1" d=""/>

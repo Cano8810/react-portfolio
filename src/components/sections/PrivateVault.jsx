@@ -1,8 +1,11 @@
 import { useState, lazy, Suspense, useEffect, useRef, useCallback } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import useOnScreen from '../../hooks/useOnScreen';
+import useInView from '../../hooks/useInView';
 import styles from './PrivateVault.module.css';
 
 const Lanyard = lazy(() => import('../ui/Lanyard'));
+const LANYARD_POSITION = [0, 0, 13];
 
 // ============================================
 // CONFIGURATION - Change your access code here
@@ -12,6 +15,8 @@ const SCRAMBLE_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123
 
 const PrivateVault = () => {
   const { language } = useLanguage();
+  const [sectionRef, sectionVisible] = useOnScreen('300px');
+  const inView = useInView(sectionRef);
   const [inputCode, setInputCode] = useState('');
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [error, setError] = useState(false);
@@ -22,6 +27,8 @@ const PrivateVault = () => {
   const [eyePos, setEyePos] = useState({ x: 0, y: 0 });
   const [scrambleText, setScrambleText] = useState(null);
   const eyeRef = useRef(null);
+  const eyePosRef = useRef({ x: 0, y: 0 });
+  const eyeMoveFrameRef = useRef(0);
   const blinkTimerRef = useRef(null);
   const scrambleRef = useRef(null);
 
@@ -42,7 +49,7 @@ const PrivateVault = () => {
 
   // Blinking effect
   useEffect(() => {
-    if (eyeClosed || isUnlocked) return;
+    if (eyeClosed || isUnlocked || !inView) return;
 
     const scheduleBlink = () => {
       const delay = 2000 + Math.random() * 6000;
@@ -70,13 +77,22 @@ const PrivateVault = () => {
     return () => {
       if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
     };
-  }, [eyeClosed, isUnlocked]);
+  }, [eyeClosed, isUnlocked, inView]);
 
   // Pointer tracking
   useEffect(() => {
-    if (isUnlocked) return;
+    if (isUnlocked || !inView) return;
 
     let resetTimer;
+    const setEyePosRaf = (nextX, nextY) => {
+      if (eyeMoveFrameRef.current) return;
+      eyeMoveFrameRef.current = window.requestAnimationFrame(() => {
+        eyeMoveFrameRef.current = 0;
+        eyePosRef.current = { x: nextX, y: nextY };
+        setEyePos(eyePosRef.current);
+      });
+    };
+
     const onMove = (e) => {
       if (!eyeRef.current || eyeClosed) return;
 
@@ -94,18 +110,21 @@ const PrivateVault = () => {
       const maxMove = 8;
       const ratio = Math.min(dist / 200, 1);
 
-      setEyePos({
-        x: (dx / dist) * maxMove * ratio,
-        y: (dy / dist) * maxMove * ratio,
-      });
+      const nextX = (dx / dist) * maxMove * ratio;
+      const nextY = (dy / dist) * maxMove * ratio;
+      setEyePosRaf(nextX, nextY);
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => {
       window.removeEventListener('pointermove', onMove);
+      if (eyeMoveFrameRef.current) {
+        window.cancelAnimationFrame(eyeMoveFrameRef.current);
+        eyeMoveFrameRef.current = 0;
+      }
       if (resetTimer) clearTimeout(resetTimer);
     };
-  }, [eyeClosed, isUnlocked]);
+  }, [eyeClosed, isUnlocked, inView]);
 
   // Cleanup scramble on unmount
   useEffect(() => {
@@ -207,7 +226,7 @@ const PrivateVault = () => {
   const lidIsClosed = isBlinking || eyeClosed;
 
   return (
-    <section id="vault" className={styles.section}>
+    <section id="vault" ref={sectionRef} className={styles.section}>
       <div className={styles.container}>
         {!isUnlocked ? (
           // Locked State - Show Code Input
@@ -328,9 +347,11 @@ const PrivateVault = () => {
             </div>
 
             <div className={styles.lanyardWrapper}>
-              <Suspense fallback={null}>
-                <Lanyard position={[0, 0, 13]} fov={30} />
-              </Suspense>
+              {sectionVisible && (
+                <Suspense fallback={null}>
+                  <Lanyard position={LANYARD_POSITION} fov={30} active={inView} />
+                </Suspense>
+              )}
             </div>
           </div>
         ) : (
