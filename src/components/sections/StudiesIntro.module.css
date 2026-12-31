@@ -48,8 +48,17 @@
     top: 19svh;
   }
 
+  /* Ends just below the finished building, whose size follows the narrower side, so the text comes right after it.
+     The canvas reaches further down for the parts that are still flying. */
+  .pin {
+    height: calc(53svh + min(27vw, 23svh) + 1.5rem);
+    overflow: visible;
+  }
+
   .stage {
-    inset: 24svh 0 18svh;
+    inset: 24svh 0 auto;
+    height: 58svh;
+    pointer-events: none;
   }
 }
 
