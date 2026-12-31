@@ -91,6 +91,94 @@ def plates(name, a, b, joint, nx, ny, n=512, gap=0.02, stain=0.4, grain=0.2, bum
     return image(name, c), normal(name + '_n', body * 0.7 + 0.35 * noise(n, 128, octaves=2), bump), orm(name + '_o', 0.78 + 0.2 * noise(n, 24))
 
 
+def concrete(name, a, b, n=1024, nx=3, ny=2):
+    """Cast concrete: panels with fine joints and tie holes, pores, clouds of cement and streaks of rain."""
+    y, x = np.mgrid[0:n, 0:n] / n
+    fx, fy = (x * nx) % 1, (y * ny) % 1
+    joint = np.clip(1 - np.minimum(np.minimum(fx, 1 - fx) / nx, np.minimum(fy, 1 - fy) / ny) * n / 2.2, 0, 1)
+    tone = rng.random((ny, nx))[(y * ny).astype(int), (x * nx).astype(int)]
+    cloud, grain = noise(n, 5, octaves=6), noise(n, 256, octaves=2)
+    streak = np.clip(noise(n, 70, 2, 3) - 0.5, 0, 1) * 2
+    pores = np.clip(noise(n, 150, octaves=2, seed=5) - 0.74, 0, 1) * 5
+    holes = np.zeros((n, n))
+    for hx in (0.2, 0.8):
+        for hy in (0.25, 0.75):
+            holes = np.maximum(holes, np.clip(2.2 - np.hypot((fx - hx) / nx, (fy - hy) / ny) * n / 2.6, 0, 1))
+    c = tint(a, b, np.clip(0.15 + (cloud - 0.5) * 1.9 + 0.3 * tone + 0.35, 0, 1)) * (0.88 + 0.24 * grain)[..., None]
+    c = c * (1 - 0.14 * streak - 0.45 * pores - 0.35 * joint - 0.5 * holes)[..., None]
+    h = grain * 0.35 - pores * 0.7 - joint * 0.8 - holes
+    return image(name, c), normal(name + '_n', h, 1.6), orm(name + '_o', np.clip(0.8 + 0.16 * cloud - 0.1 * streak, 0, 1))
+
+
+def picture(name, rgba):
+    """Colour image with transparency, may be wider than high."""
+    h, w = rgba.shape[:2]
+    img = bpy.data.images.new(name, w, h, alpha=True)
+    img.pixels.foreach_set(np.clip(rgba, 0, 1).astype(np.float32).ravel())
+    img.pack()
+    return img
+
+
+def twig(name, dark, light, seed, n=512, count=230, bloom=None):
+    """A bunch of single leaves with stalk and midrib on a transparent ground."""
+    r = np.random.default_rng(seed)
+    out = np.zeros((n, n, 4))
+    out[..., :3] = rgb(dark) * 0.8                       # what shows at the edges in small mipmaps
+    yy, xx = np.mgrid[0:n, 0:n] / n - 0.5
+    for k in range(count):
+        depth = k / count                               # the later, the further in front and the brighter
+        ang, rad = r.random() * 2 * np.pi, 0.4 * np.sqrt(r.random()) * (1 - 0.12 * r.random())
+        cx, cy = np.cos(ang) * rad, np.sin(ang) * rad
+        turn = ang + r.normal(0, 0.8)
+        long, thin = r.uniform(0.045, 0.075), r.uniform(0.42, 0.6)
+        u = ((xx - cx) * np.cos(turn) + (yy - cy) * np.sin(turn)) / long
+        v = (-(xx - cx) * np.sin(turn) + (yy - cy) * np.cos(turn)) / long
+        width = thin * np.clip(1 - u * u, 0, 1) * (1 - 0.25 * u)
+        mask = (np.abs(u) < 1) & (np.abs(v) < width)
+        tone = rgb(dark) * (1 - depth) + rgb(light) * depth
+        tone = tone * r.uniform(0.75, 1.2) * np.array([r.uniform(0.9, 1.18), 1, r.uniform(0.75, 1.05)])
+        if bloom and depth > 0.5 and k % 3 == 0:         # five petals instead of a leaf
+            q = np.hypot(u, v)
+            mask = q < 0.36 + 0.14 * np.cos(np.arctan2(v, u) * 5)
+            tone = rgb(bloom) * r.uniform(0.85, 1.05)
+        shade = 1 + 0.22 * np.sign(v) * r.choice([-1, 1]) - 0.3 * (np.abs(v) < 0.05)
+        out[mask, :3] = (tone * shade[..., None])[mask]
+        out[mask, 3] = 1
+    return picture(name, out)
+
+
+def rooms(name, n=1024, cells=4):
+    """Sixteen looks behind a window: dark rooms, ceiling lights, blinds, curtains, plants on the sill."""
+    r = np.random.default_rng(12)
+    out = np.ones((n, n, 4))
+    m = n // cells
+    y, x = np.mgrid[0:m, 0:m] / m                         # y runs upwards
+    for k in range(cells * cells):
+        wall = rgb(('#2b3036', '#34332f', '#262c30', '#3b3833')[k % 4]) * r.uniform(0.55, 1)
+        c = np.ones((m, m, 3)) * wall * (0.55 + 0.6 * y)[..., None]
+        c[y > 0.8] = wall * 1.7                           # ceiling
+        for lx in (0.22, 0.62):
+            if k % 3 != 1:
+                c[(np.abs(y - 0.87 - 0.05 * (x - lx)) < 0.018) & (x > lx) & (x < lx + 0.22)] = rgb('#fff0d2') * (1 if k % 5 == 0 else 0.5)
+        for _ in range(4):                                # shelves, screens, backs of chairs
+            bx, bw, bh = r.random(), r.uniform(0.08, 0.26), r.uniform(0.12, 0.42)
+            c[(np.abs(x - bx) < bw / 2) & (y < bh)] = wall * r.uniform(0.25, 1.5)
+        if k % 4 == 1:                                    # blind with slats
+            low = r.uniform(0.25, 0.7)
+            slats = rgb('#c4beb2') * (0.7 + 0.3 * ((y * 26) % 1))[..., None]
+            c = np.where((y > low)[..., None], slats, c)
+        if k % 4 == 2:                                    # curtains
+            side = r.uniform(0.14, 0.3)
+            folds = rgb('#b9b1a2') * (0.62 + 0.3 * np.sin(x * 95) ** 2)[..., None]
+            c = np.where(((x < side) | (x > 1 - side * 0.8))[..., None], folds, c)
+        if k % 5 == 3:                                    # plant
+            leaf = (np.hypot((x - 0.68) / 0.15, (y - 0.2) / 0.17) + 0.45 * np.sin(np.arctan2(y - 0.2, x - 0.68) * 9)) < 0.9
+            c[leaf] = rgb('#3f5a34')
+        j, i = divmod(k, cells)
+        out[j * m:(j + 1) * m, i * m:(i + 1) * m, :3] = c
+    return picture(name, out)
+
+
 def grass(name, n=512):
     t = noise(n, 6)
     fine = noise(n, 128, 256, 1) * 0.6 + noise(n, 256, 128, 1) * 0.4

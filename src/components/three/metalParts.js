@@ -72,11 +72,12 @@ class Shape {
   }
 }
 
-/* Turned part standing on the plate: points [radius, height], sharp edges stay sharp. */
+/* Turned part standing on the plate: points [radius, height], sharp edges stay sharp.
+   Listed from the inside out; three.js wants the other way round, or the faces look inwards. */
 const turned = (points, segments) => {
   const flat = points.slice(1).flatMap((p, i) => [points[i], p]);
   const parts = [];
-  for (let i = 0; i < flat.length; i += 2) parts.push(new THREE.LatheGeometry([new THREE.Vector2(...flat[i]), new THREE.Vector2(...flat[i + 1])], segments).rotateX(Math.PI / 2));
+  for (let i = 0; i < flat.length; i += 2) parts.push(new THREE.LatheGeometry([new THREE.Vector2(...flat[i + 1]), new THREE.Vector2(...flat[i])], segments).rotateX(Math.PI / 2));
   return parts;
 };
 
@@ -147,21 +148,60 @@ const gear = () => {
   return shape;
 };
 
+/* Knurled knob with a turned face */
+const knob = () => {
+  const shape = new Shape();
+  const spot = { anchor: [0, 0], rel: 1 };
+  const outline = new THREE.Shape();
+  for (let i = 0; i < 72; i += 1) {
+    const a = (i / 72) * Math.PI * 2;
+    outline[i ? 'lineTo' : 'moveTo'](Math.cos(a) * (i % 2 ? 0.25 : 0.262), Math.sin(a) * (i % 2 ? 0.25 : 0.262));
+  }
+  outline.closePath();
+  outline.holes.push(new THREE.Path().absarc(0, 0, 0.225, 0, Math.PI * 2, true));
+  shape.put(new THREE.ExtrudeGeometry(outline, { depth: 7, bevelEnabled: false, curveSegments: 28 }), { ...spot, move: [0, 0, HALF] });
+  turned([[0, HALF + 5.6], [0.07, HALF + 5.6], [0.085, HALF + 7.6], [0.21, HALF + 7.6], [0.226, HALF + 6.6]], 40).forEach((g) => shape.put(g, spot));
+  return shape;
+};
+
+/* Field of small bores, each with a bright countersink */
+const bores = () => {
+  const shape = new Shape();
+  for (let x = -2; x <= 2; x += 1) for (let y = -1; y <= 1; y += 1) {
+    const spot = { anchor: [x * 0.13, y * 0.19], move: [0, 0, HALF + 0.15] };
+    turned([[2.1, 0], [3.1, 0.5], [3.4, 0]], 16).forEach((g) => shape.put(g, { ...spot, kind: 0 }));
+    turned([[0, 0], [2.2, 0]], 14).forEach((g) => shape.put(g, { ...spot, kind: 2 }));
+  }
+  return shape;
+};
+
+/* Hexagon bolt on a washer */
+const bolt = () => {
+  const shape = new Shape();
+  const spot = { anchor: [0, 0], rel: 1 };
+  turned([[0.1, HALF + 1.6], [0.2, HALF + 1.6], [0.21, HALF + 0.9], [0.21, HALF - 1]], 36).forEach((g) => shape.put(g, spot));
+  turned([[0, HALF + 7], [0.115, HALF + 7], [0.145, HALF + 5.8], [0.145, HALF + 1.6]], 6).forEach((g) => shape.put(g, spot));
+  return shape;
+};
+
 /* Decides which plate carries what and returns one geometry per shape. */
 export function createParts(rects, random) {
-  const lists = { plate: [], screws: [], pad: [], fins: [], bearing: [], gear: [] };
+  const lists = { plate: [], screws: [], pad: [], fins: [], bearing: [], gear: [], knob: [], bores: [], bolt: [] };
   rects.forEach(([x, y, w, h]) => {
     const one = { rect: [x + w / 2, y + h / 2, w, h], seed: [random(), random(), random(), random()] };
     const pick = random();
     const small = Math.min(w, h);
     lists.plate.push(one);
     if (small > 32) lists.screws.push(one);
-    if (small > 44 && pick < 0.24) lists.bearing.push(one);
-    else if (small > 44 && pick < 0.42) lists.gear.push(one);
-    else if (small > 40 && w > 58 && pick < 0.64) lists.fins.push(one);
-    else if (small > 46 && pick < 0.86) lists.pad.push(one);
+    if (small > 42 && pick < 0.17) lists.bearing.push(one);
+    else if (small > 42 && pick < 0.32) lists.gear.push(one);
+    else if (small > 36 && pick < 0.42) lists.knob.push(one);
+    else if (small > 40 && w > 58 && pick < 0.56) lists.fins.push(one);
+    else if (small > 40 && w > 54 && pick < 0.68) lists.bores.push(one);
+    else if (small > 36 && pick < 0.78) lists.bolt.push(one);
+    else if (small > 46 && pick < 0.88) lists.pad.push(one);
   });
-  const shapes = { plate, screws, pad, fins, bearing, gear };
+  const shapes = { plate, screws, pad, fins, bearing, gear, knob, bores, bolt };
   return Object.keys(lists).filter((name) => lists[name].length).map((name) => ({ name, geometry: shapes[name]().build(lists[name]) }));
 }
 

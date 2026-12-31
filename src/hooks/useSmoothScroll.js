@@ -7,6 +7,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 let lenisInstance = null;
 let ownWay = 0;          // when the page last started to move by itself
+let finger = false;      // a finger lies on the screen
 let handAt = -1;         // when the visitor last scrolled down by wheel, key or finger
 
 export function getLenis() {
@@ -37,24 +38,39 @@ export function jumpTo(y) {
 /* True while the page moves down because the visitor wants it to, not on the way to a menu target. */
 export const scrollsByHand = () => handAt > ownWay && performance.now() - handAt < 1600;
 
+/* While a finger holds the page, the browser moves it and nothing else can. */
+export const fingerDown = () => finger;
+
 /* Draws the page down to `y` like something heavy that gains speed and lands softly.
-   Scrolling up lets go at once. */
-export function pullTo(y, duration) {
+   Scrolling up lets go at once, and so does a finger: then `onHold` is called. */
+export function pullTo(y, duration, onHold) {
   if (!lenisInstance) return;
   const lenis = lenisInstance;
+  const byTouch = window.matchMedia('(pointer: coarse)').matches;
+  let waiting = 0;
   const release = (event) => {
     if (event.type === 'wheel' && event.deltaY >= 0) return;
+    window.clearTimeout(waiting);
+    document.body.style.overflowY = '';
     lenis.isLocked = false;
     lenis.reset();
     done();
+    if (event.type === 'touchstart') onHold?.();
   };
   const done = () => {
     window.removeEventListener('wheel', release, { capture: true });
     window.removeEventListener('touchstart', release, { capture: true });
   };
+  const start = () => {
+    document.body.style.overflowY = '';
+    scrollToTarget(y, { duration, lock: true, force: true, easing: (t) => (t < 0.45 ? 2.2222 * t * t : 1 - (1 - t) ** 3 * 3.3058), onComplete: done });
+  };
   window.addEventListener('wheel', release, { capture: true, passive: true });
   window.addEventListener('touchstart', release, { capture: true, passive: true });
-  scrollToTarget(y, { duration, lock: true, easing: (t) => (t < 0.45 ? 2.2222 * t * t : 1 - (1 - t) ** 3 * 3.3058), onComplete: done });
+  if (!byTouch) { start(); return; }
+  // A swipe keeps rolling after the finger has left. A page that cannot scroll for a moment stops that.
+  document.body.style.overflowY = 'hidden';
+  waiting = window.setTimeout(start, 60);
 }
 
 /* Every section arrives in its own chunk, in any order. */
@@ -108,12 +124,15 @@ export default function useSmoothScroll() {
     let touchY = 0;
     const onWheel = (event) => { if (event.deltaY > 0) handAt = performance.now(); else handAt = -1; };
     const onKey = (event) => { if (['ArrowDown', 'PageDown', ' '].includes(event.key)) handAt = performance.now(); };
-    const onTouchStart = (event) => { touchY = event.touches[0].clientY; };
+    const onTouchStart = (event) => { finger = true; touchY = event.touches[0].clientY; };
     const onTouchMove = (event) => { handAt = event.touches[0].clientY < touchY ? performance.now() : -1; touchY = event.touches[0].clientY; };
+    const onTouchEnd = (event) => { finger = event.touches.length > 0; };
     window.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('keydown', onKey);
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { capture: true, passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { capture: true, passive: true });
 
     lenis.on('scroll', ScrollTrigger.update);
 
@@ -129,6 +148,8 @@ export default function useSmoothScroll() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd, { capture: true });
+      window.removeEventListener('touchcancel', onTouchEnd, { capture: true });
       lenis.destroy();
       lenisInstance = null;
     };

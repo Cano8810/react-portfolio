@@ -17,8 +17,11 @@ function TouchScroll() {
   return null;
 }
 
+export const SUN = [-7.6, 6.6, 6.4];
+
 /* Shared canvas for all technical models. Draws only on demand and only while visible.
-   The studio light is built from panels, so no HDR file has to be loaded. */
+   The studio light is built from panels, so no HDR file has to be loaded.
+   `shadows` swaps the studio for a clear afternoon outdoors: low warm sun, blue light from the sky. */
 export default function Stage3D({ children, camera, controls = true, controlProps, className, label, shadows = false }) {
   const ref = useRef(null);
   const dpr = useSharpness();
@@ -33,11 +36,11 @@ export default function Stage3D({ children, camera, controls = true, controlProp
         onCreated={setUpCanvas}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
-        <ambientLight intensity={shadows ? 0.12 : 0.35} />
+        <ambientLight intensity={shadows ? 0 : 0.35} />
         <directionalLight
-          position={shadows ? [6.5, 7.5, 6] : [4, 7, 6]}
-          color={shadows ? '#ffeed6' : '#ffffff'}
-          intensity={shadows ? 3.4 : 1.5}
+          position={shadows ? SUN : [4, 7, 6]}
+          color={shadows ? '#ffdfb4' : '#ffffff'}
+          intensity={shadows ? 5 : 1.5}
           castShadow={shadows}
           shadow-mapSize={[2048, 2048]}
           shadow-camera-left={-7.5}
@@ -48,12 +51,22 @@ export default function Stage3D({ children, camera, controls = true, controlProp
           shadow-normalBias={0.02}
           shadow-radius={2.5}
         />
-        <directionalLight position={[-6, 2, -4]} intensity={0.5} />
+        {!shadows && <directionalLight position={[-6, 2, -4]} intensity={0.5} />}
         <Environment resolution={128} frames={1}>
-          <Lightformer intensity={2.6} position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[9, 5, 1]} />
-          <Lightformer intensity={1.5} position={[-6, 1, 2]} rotation-y={Math.PI / 2} scale={[7, 3, 1]} />
-          <Lightformer intensity={1.8} position={[6, 2, 1]} rotation-y={-Math.PI / 2} scale={[4, 5, 1]} color="#ffe3bd" />
-          <Lightformer intensity={0.7} position={[0, 0, 7]} scale={[8, 2, 1]} />
+          {shadows ? (
+            <>
+              <color attach="background" args={['#3a4654']} />
+              <Lightformer intensity={0.9} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} color="#a9c8ee" />
+              <Lightformer intensity={2.2} position={[-6, 4, 4]} scale={[4, 3, 1]} color="#ffe2b8" target={[0, 0, 0]} />
+            </>
+          ) : (
+            <>
+              <Lightformer intensity={2.6} position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[9, 5, 1]} />
+              <Lightformer intensity={1.5} position={[-6, 1, 2]} rotation-y={Math.PI / 2} scale={[7, 3, 1]} />
+              <Lightformer intensity={1.8} position={[6, 2, 1]} rotation-y={-Math.PI / 2} scale={[4, 5, 1]} color="#ffe3bd" />
+              <Lightformer intensity={0.7} position={[0, 0, 7]} scale={[8, 2, 1]} />
+            </>
+          )}
         </Environment>
         {children}
         <WarmUp />

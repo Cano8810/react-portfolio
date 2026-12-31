@@ -83,6 +83,10 @@
   margin-bottom: 0;
 }
 
+.closing {
+  font-weight: 700;
+}
+
 .signature {
   display: block;
   width: clamp(130px, 16vw, 170px);

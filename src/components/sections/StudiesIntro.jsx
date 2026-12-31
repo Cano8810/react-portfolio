@@ -1,7 +1,7 @@
-import { lazy, useRef } from 'react';
+import { lazy, useEffect, useRef } from 'react';
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion';
 import { useLanguage } from '../../context/LanguageContext';
-import { pullTo, scrollsByHand } from '../../hooks/useSmoothScroll';
+import { fingerDown, pullTo, scrollsByHand } from '../../hooks/useSmoothScroll';
 import useOnScreen from '../../hooks/useOnScreen';
 import useSoon from '../../hooks/useSoon';
 import Safe from '../ui/Safe';
@@ -36,19 +36,33 @@ const StudiesIntro = () => {
 
   // As soon as the heading shows while scrolling down, the page is drawn to the finished campus.
   // Once per visit from above: after that, scrolling builds the model by hand.
+  // On a phone the finger holds it back: it starts when the finger leaves, and again after a stop on the way.
   const armed = useRef(true);
   const { scrollY } = useScroll();
-  useMotionValueEvent(scrollY, 'change', () => {
+  const pull = () => {
     if (still || !wrap.current?.offsetHeight) return;
     const vh = window.innerHeight;
     const { top, height } = wrap.current.getBoundingClientRect();
     if (top > vh * 0.95) armed.current = true;
     if (!armed.current || top > vh * 0.7) return;
+    if (fingerDown()) return;
     armed.current = false;
-    if (top < -vh * 0.2 || !scrollsByHand()) return;
     const way = height - vh * 0.65;                    // the same way that useScroll measures above
-    pullTo(window.scrollY + top - vh * 0.35 + way * COMPLETE, 1.9);
-  });
+    const left = top - vh * 0.35 + way * COMPLETE;     // still to go until the campus is complete
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    if ((touch ? left < vh * 0.04 : top < -vh * 0.2) || !scrollsByHand()) return;
+    // A swipe may already have come far, so the rest takes less time
+    pullTo(window.scrollY + left, touch ? 0.8 + Math.min(1.1, left / vh) : 1.9, () => { armed.current = true; });
+  };
+  useMotionValueEvent(scrollY, 'change', pull);
+  const latest = useRef(pull);
+  latest.current = pull;
+  useEffect(() => {
+    // After the shared listener, which has just noted that the finger is gone
+    const lift = () => latest.current();
+    window.addEventListener('touchend', lift, { passive: true });
+    return () => window.removeEventListener('touchend', lift);
+  }, []);
 
   return (
     <div ref={wrap} className={styles.wrap}>

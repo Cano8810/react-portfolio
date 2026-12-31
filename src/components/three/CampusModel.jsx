@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { modelUrl } from '../../data/models';
+import { leavesOf, plantGrass, reflectSky } from './campusLook';
 
 const { damp, smoothstep, lerp } = THREE.MathUtils;
 const SCALE = 0.0128;
@@ -22,12 +23,17 @@ export default function CampusModel({ drive, apiRef }) {
     const model = scene.clone(true);
     model.traverse((node) => {
       if (!node.isMesh) return;
+      const { material } = node;
+      const glass = material.name.startsWith('glass');
       node.receiveShadow = true;
-      const glass = node.material.name.startsWith('glass');
       node.castShadow = !glass;
-      node.material.envMapIntensity = glass ? 1.5 : 0.55;
-      ['map', 'normalMap', 'roughnessMap'].forEach((key) => { if (node.material[key]) node.material[key].anisotropy = 8; });
+      material.envMapIntensity = 0.8;
+      if (glass) reflectSky(material);
+      if (material.name.startsWith('foliage')) leavesOf(node);
+      ['map', 'normalMap', 'roughnessMap'].forEach((key) => { if (material[key]) material[key].anisotropy = 8; });
     });
+    const ground = model.children.find((node) => node.userData.lawn0);
+    if (ground) ground.add(plantGrass(ground, window.matchMedia('(max-width: 860px)').matches ? 5000 : 15000));
     const parts = model.children.filter((node) => node.userData.ex).map((node) => ({ node, ...node.userData, home: node.position.clone(), base: node.scale.x }));
     return { model, parts };
   }, [scene]);
@@ -68,7 +74,7 @@ export default function CampusModel({ drive, apiRef }) {
 
   return (
     <>
-      <hemisphereLight args={['#dfeaf6', '#b9ad98', 1.15]} />
+      <hemisphereLight args={['#b9d3f2', '#8d8468', 0.75]} />
       <group ref={root}><primitive object={model} /></group>
     </>
   );

@@ -9,7 +9,7 @@ import math
 import os
 import random
 import sys
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -19,7 +19,7 @@ import textures as tx
 
 reset()
 random.seed(4)
-common.TILE = 72.0
+common.TILE = 96.0
 
 BRICK = material('brick', '#9c4a38', 0, 0.86)
 BRICK2 = material('brick_base', '#7f3b2e', 0, 0.88)
@@ -34,25 +34,42 @@ PAVE = material('pave', '#c9c3b8', 0, 0.92)
 ASPHALT = material('asphalt', '#5f6164', 0, 0.94)
 LAWN = material('lawn', '#7c8b52', 0, 0.96)
 LEAF = material('leaf', '#4f6a3a', 0, 0.9)
-LEAF2 = material('leaf2', '#637f45', 0, 0.9)
 WOOD = material('wood', '#5b4636', 0, 0.9)
 TYRE = material('tyre', '#1b1c1e', 0, 0.8)
 PAINT = [material(f'paint{i}', c, 0.35, 0.32) for i, c in enumerate(('#e9e9e7', '#2b2f35', '#8d949b', '#31465e', '#7c2f2a'))]
 
-BLIND = material('blind', '#cfc9bd', 0, 0.85)
+ROOM = material('glass_room', '#ffffff', 0, 0.12)           # what lies behind a window, see textures.rooms
 GLASS2 = material('glass_sky', '#4d6272', 0.3, 0.1)
-LIT = material('glass_lit', '#c9a873', 0.1, 0.3)
+FOLIAGE = material('foliage', '#ffffff', 0, 0.75)
+FOLIAGE2 = material('foliage2', '#ffffff', 0, 0.75)
+BLOOM = material('foliage_bloom', '#ffffff', 0, 0.75)
 LAMP = material('lamp', '#f3ead6', 0, 0.4)
 
-tx.dress(BRICK, tx.brick('brick', ('#a5523f', '#94452f', '#b2634c', '#8a4234', '#9d5341'), '#b3a596', cols=8, rows=26), 0.8)
-tx.dress(BRICK2, tx.brick('brick_base', ('#7d3e30', '#6d3427', '#8a4a39', '#653127'), '#93877a', 512, 8, 26), 0.8)
-tx.dress(ROOF, tx.plates('roof', '#5c6167', '#878d92', '#454a4f', 3, 2, gap=0.02, stain=0.7), 0.6)
-tx.dress(STONE, tx.plates('stone', '#b9ae9e', '#ddd5c8', '#998f80', 2, 2, gap=0.0, stain=0.7), 0.6)
-tx.dress(WHITE, tx.plates('white', '#cfcdc7', '#f0eeea', '#aaa89f', 2, 1, gap=0.012, stain=0.8), 0.5)
+tx.dress(BRICK, (WALLS := tx.brick('brick', ('#86463a', '#754033', '#985a49', '#6a392f', '#8a4d40', '#5c342d'), '#a3978a', cols=16, rows=56)), 0.9)
+tx.dress(BRICK2, (tx.image('brick_base', np.array(WALLS[0].pixels[:], dtype=np.float32).reshape(1024, 1024, 4)[..., :3] * 0.74), *WALLS[1:]), 0.9)
+tx.dress(ROOF, tx.plates('roof', '#565a5e', '#71767a', '#43474b', 4, 3, gap=0.014, stain=0.3, grain=0.4), 0.6)
+tx.dress(STONE, tx.concrete('stone', '#8d8a84', '#c6c2ba'), 0.8)
+tx.dress(WHITE, tx.concrete('white', '#b9b6ae', '#e4e1da', 512), 0.6)
+
+
+def picture_material(mat, img, alpha):
+    nt = mat.node_tree
+    node = nt.nodes.new('ShaderNodeTexImage')
+    node.image = img
+    bsdf = nt.nodes['Principled BSDF']
+    nt.links.new(node.outputs[0], bsdf.inputs['Base Color'])
+    if alpha:
+        nt.links.new(node.outputs[1], bsdf.inputs['Alpha'])
+
+
+picture_material(ROOM, tx.rooms('rooms'), False)
+picture_material(FOLIAGE, tx.twig('foliage', '#22361a', '#6f8f3f', 1), True)
+picture_material(FOLIAGE2, tx.twig('foliage2', '#2f451f', '#93a650', 2), True)
+picture_material(BLOOM, tx.twig('foliage_bloom', '#2c4420', '#6f8f45', 3, bloom='#f0d3dc'), True)
 
 
 def leaves(name, dark, light):
-    n = 512
+    n = 256
     clump, fine = tx.noise(n, 12, octaves=3), tx.noise(n, 90, octaves=2)
     t = np.clip((clump - 0.35) * 1.3 + (fine - 0.5) * 1.5, 0, 1)
     c = tx.tint(dark, light, t) * (0.55 + 0.75 * fine)[..., None]
@@ -60,7 +77,6 @@ def leaves(name, dark, light):
 
 
 tx.dress(LEAF, leaves('leaf', '#2c4021', '#6f8a45'), 1)
-tx.dress(LEAF2, leaves('leaf2', '#3b5227', '#8ea253'), 1)
 
 P = lambda x, y: (x - 500.0, 500.0 - y)          # plan pixel to model
 WALL = 5.0
@@ -131,28 +147,21 @@ def facade(a, b, z0, h, brick, win=(13.0, 21.0), sill=9.0, pitch=24.0):
         if k % 2:
             parts.append((box('pipe', (1.5, h, 1.5), METAL, 0), place(x + 5, h / 2, 0.9), rot))
     parts.append((outline('wall', loops, WALL, brick), place(0, 0, -WALL / 2), rot))
-    # One sheet per window: sky reflection, dark room, blind or lamp light
-    for mat, share in ((GLASS, 0), (GLASS2, 1), (BLIND, 2), (LIT, 3)):
-        pane = bmesh.new()
-        for i in range(cols):
-            x, top = start + i * pitch, sill + wh
-            dice = random.Random(f'{a}{z0}{i}').random()
-            kind = 0 if dice < 0.5 else 1 if dice < 0.74 else 2 if dice < 0.95 else 3
-            low = sill
-            if mat is BLIND:
-                if kind != 2:
-                    continue
-                low = top - wh * (0.35 + 0.55 * ((dice * 37) % 1))
-            elif (0 if kind == 2 else kind) != share:
-                continue
-            z = -2.9 if mat is BLIND else -3.2
-            pane.faces.new([pane.verts.new(v) for v in ((x - w / 2, low, z), (x + w / 2, low, z), (x + w / 2, top, z), (x - w / 2, top, z))])
-        me = bpy.data.meshes.new('pane')
-        pane.to_mesh(me)
-        pane.free()
-        me.materials.append(mat)
-        if me.polygons:
-            parts.append((finish(me), place(0, 0, 0), rot))
+    # One sheet per window. The whole numbers in its coordinates let the website tilt every pane a little
+    pane = bmesh.new()
+    uv = pane.loops.layers.uv.new('UVMap')
+    dice = random.Random(f'{a}{z0}')
+    for i in range(cols):
+        x, top = start + i * pitch, sill + wh
+        cu, cv = dice.randrange(16) / 4 + dice.randrange(4), dice.randrange(16) / 4
+        face = pane.faces.new([pane.verts.new(v) for v in ((x - w / 2, sill, -3.2), (x + w / 2, sill, -3.2), (x + w / 2, top, -3.2), (x - w / 2, top, -3.2))])
+        for loop, (u, v) in zip(face.loops, ((0.03, 0.03), (0.97, 0.03), (0.97, 0.97), (0.03, 0.97))):
+            loop[uv].uv = (cu + u / 4, cv + v / 4)
+    me = bpy.data.meshes.new('pane')
+    pane.to_mesh(me)
+    pane.free()
+    me.materials.append(ROOM)
+    parts.append((finish(me), place(0, 0, 0), rot))
     return parts
 
 
@@ -296,7 +305,7 @@ for pts in lawns:
     lawn |= inside(pts)
 kerb = (grown(road, 4) | grown(lawn, 4)) & ~road & ~lawn
 paint = np.where(road[..., None], tx.tint('#4a4c4f', '#6b6d6f', np.clip(0.4 + (wide - 0.5) * 2.2, 0, 1)), paint)
-paint = np.where(lawn[..., None], tx.tint('#4c6130', '#93a058', np.clip(0.45 + (wide - 0.5) * 2 + (mid - 0.5) * 1.2, 0, 1)) * (0.72 + 0.56 * fine)[..., None], paint)
+paint = np.where(lawn[..., None], tx.tint('#3c5024', '#758844', np.clip(0.4 + (wide - 0.5) * 0.9 + (mid - 0.5) * 0.9, 0, 1)) * (0.6 + 0.56 * fine)[..., None], paint)
 paint = np.where(kerb[..., None], tx.rgb('#d9d4ca'), paint)
 bays = np.zeros((N, N), bool)
 for k in range(24):
@@ -317,32 +326,57 @@ for loop, uv in zip(top.loops, top.uv_layers[0].data):
     uv.uv = (co.x / 1000 + 0.5, co.y / 1000 + 0.5)
 ground = obj('ground', join('ground', slab + [(top, (0, 0, -1.3))]))
 tag(ground, 'ground', (0, 0, -150), (0.7, 1))
+# The website plants the blades of grass itself: corners of the lawns in model units, x and z of glTF
+for k, pts in enumerate(lawns):
+    ground[f'lawn{k}'] = [float(c) for p in pts for c in (P(*p)[0], -P(*p)[1])]
 
 
-def crown(name, mat, seed):
+def cards(name, mat, spots, seed):
+    """Foliage: three crossed squares with a picture of a twig on every spot (x, y, z, size)."""
     rnd = random.Random(seed)
     bm = bmesh.new()
-    for k in range(15):
-        geom = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)['verts']
-        r = 0.74 if k == 0 else rnd.uniform(0.3, 0.46)
-        up = 1 - 1.75 * k / 14
-        flat, ang = math.sqrt(max(0, 1 - up * up)), k * 2.4 + rnd.random() * 0.5
-        off = (0, 0, 0) if k == 0 else (math.cos(ang) * flat * 0.66, math.sin(ang) * flat * 0.66, up * 0.74 + 0.08)
-        for v in geom:
-            c = v.co.copy()
-            v.co = c * r * (1 + 0.13 * math.sin(c.x * 6 + k) * math.cos(c.y * 7 + seed) + 0.09 * math.sin(c.z * 9 + k * 2)) + Vector(off)
+    uv = bm.loops.layers.uv.new('UVMap')
+    for x, y, z, size in spots:
+        for k in range(3):
+            turn = Euler((rnd.uniform(-0.5, 0.5) + (math.pi / 2 if k else 0.25), rnd.uniform(-0.4, 0.4), k * 1.6 + rnd.uniform(-0.5, 0.5))).to_matrix()
+            flip = rnd.choice((0, 1))
+            face = bm.faces.new([bm.verts.new(turn @ Vector((u * size, v * size, 0)) + Vector((x, y, z))) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            for loop, q in zip(face.loops, ((flip, 0), (1 - flip, 0), (1 - flip, 1), (flip, 1))):
+                loop[uv].uv = q
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
     me.materials.append(mat)
-    common.TILE, keep = 1.1, common.TILE          # leaves are drawn on a crown of radius 1
-    finish(me, 80)
-    common.TILE = keep
-    return me
+    return finish(me)
 
 
-trunk = lathe('trunk', [(0, 0), (0.17, 0), (0.11, 1.1), (0, 1.1)], WOOD, 10, closed=False)
-TREES = [join(f'tree{i}', [(trunk,), (crown('c', m, i), (0, 0, 1.75))]) for i, m in enumerate((LEAF, LEAF2, LEAF))]
+def crown(seed, count=64):
+    """Bunches of leaves around a crown of radius 1: uneven, with gaps, fuller at the outside."""
+    rnd = random.Random(seed)
+    spots = []
+    for k in range(count):
+        up = 1 - 1.72 * (k + 0.5) / count
+        flat, ang = math.sqrt(1 - up * up), k * 2.39996 + rnd.uniform(-0.2, 0.2)
+        lump = 0.78 + 0.13 * math.sin(ang * 2 + seed) + 0.1 * math.sin(ang * 3 + up * 5 + seed * 2)
+        r = lump * (rnd.uniform(0.35, 0.6) if k % 4 == 0 else rnd.uniform(0.82, 1))
+        spots.append((math.cos(ang) * flat * r, math.sin(ang) * flat * r, up * r * 1.08, rnd.uniform(0.25, 0.36)))
+    return spots
+
+
+def limb(a, b, r0, r1):
+    a, b = Vector(a), Vector(b)
+    me = lathe('limb', [(0, 0), (r0, 0), (r1, (b - a).length), (0, (b - a).length)], WOOD, 7, closed=False)
+    return (me, tuple(a), tuple((b - a).to_track_quat('Z', 'Y').to_euler()))
+
+
+TREES = []
+for i, m in enumerate((FOLIAGE, FOLIAGE2, FOLIAGE)):
+    rnd = random.Random(i + 40)
+    parts = [limb((0, 0, 0), (0.03, 0.02, 0.95), 0.11, 0.075), limb((0.03, 0.02, 0.93), (0, 0.04, 2.1), 0.075, 0.02)]
+    for k in range(6):
+        ang, z = k * 1.1 + rnd.random(), rnd.uniform(0.85, 1.4)
+        parts.append(limb((0.02, 0.02, z), (math.cos(ang) * 0.6, math.sin(ang) * 0.6, z + rnd.uniform(0.45, 0.8)), 0.04, 0.012))
+    TREES.append(join(f'tree{i}', parts + [(cards('c', m, crown(i), i), (0, 0, 1.75))]))
 SPOTS = [(118, 112, 30), (118, 177, 27), (123, 266, 31), (116, 388, 27), (142, 428, 18), (127, 470, 19), (128, 530, 36), (315, 135, 34), (300, 232, 29), (300, 306, 25), (150, 596, 25), (300, 500, 25), (360, 606, 17), (356, 655, 27), (358, 712, 26), (366, 768, 19), (424, 675, 17), (424, 735, 16), (646, 862, 13), (190, 120, 21), (250, 118, 18), (700, 170, 16), (640, 140, 19)]
 for i, (x, y, r) in enumerate(SPOTS):
     ob = obj(f'tree_{i}', TREES[i % 3], (*P(x, y), 0), (0, 0, i * 1.3))
@@ -399,9 +433,36 @@ def hedge(length, seed):
 
 
 for i, (x, y, length, rot) in enumerate(((254, 260, 100, 90), (254, 400, 100, 90), (184, 460, 120, 90), (690, 212, 150, 0), (404, 690, 90, 90), (210, 194, 100, 0))):
-    ob = obj(f'hedge_{i}', hedge(length, i), (*P(x, y), 0), (0, 0, math.radians(rot)))
+    rnd = random.Random(i + 70)
+    twigs = [(q, rnd.uniform(-4, 4), rnd.uniform(3, 9), rnd.uniform(2.6, 3.6)) for q in np.arange(-length / 2, length / 2, 1.9)]
+    ob = obj(f'hedge_{i}', join('hedge', [(hedge(length, i),), (cards('h', FOLIAGE, twigs, i),)]), (*P(x, y), 0), (0, 0, math.radians(rot)))
     tag(ob, 'green', (0, 0, 0), (0.08 + 0.02 * i, 0.26))
     ob['grow'] = 1
+
+# Bushes in beds along the walls and between the trees; one part per bed, so they cost little to draw
+BEDS = [[(400, y, 6.5) for y in (196, 208, 221, 235, 249, 262, 276, 290)], [(400, y, 6.5) for y in (508, 520, 533, 547, 560)] + [(397, y, 8) for y in (612, 626, 762)],
+        [(100, 150, 11), (112, 146, 8), (100, 226, 9), (108, 318, 10), (120, 322, 7), (175, 98, 9), (187, 95, 7), (330, 96, 9), (342, 98, 7)],
+        [(270, 268, 8), (272, 282, 6), (270, 345, 9), (274, 360, 7), (276, 440, 9), (272, 454, 7), (322, 420, 8), (320, 432, 6)],
+        [(100, 420, 10), (110, 428, 7), (100, 500, 11), (112, 508, 8), (104, 560, 9), (166, 372, 8), (164, 520, 8), (166, 534, 6), (132, 622, 9), (166, 630, 7)],
+        [(340, 640, 9), (346, 650, 7), (380, 720, 8), (388, 730, 6), (344, 690, 8), (384, 640, 7), (382, 772, 7)],
+        [(600, 196, 8), (614, 197, 7), (780, 194, 8), (766, 196, 6), (600, 90, 9), (606, 104, 7)]]
+for i, bed in enumerate(BEDS):
+    cx, cy = sum(b[0] for b in bed) / len(bed), sum(b[1] for b in bed) / len(bed)
+    parts, middles = [], []
+    for k, (x, y, r) in enumerate(bed):
+        rnd = random.Random(i * 50 + k)
+        dx, dy = x - cx, cy - y
+        twigs = []
+        for q in range(15):
+            up, ang = 1 - (q + 0.5) / 15, q * 2.39996 + rnd.random() * 0.6
+            flat = math.sqrt(1 - up * up)
+            twigs.append((dx + math.cos(ang) * flat * r * 0.8, dy + math.sin(ang) * flat * r * 0.8, up * r * 0.85 + r * 0.2, r * rnd.uniform(0.36, 0.5)))
+        parts.append((cards('b', (FOLIAGE, FOLIAGE2, BLOOM)[(k * 7 + i) % 5 % 3], twigs, i * 50 + k),))
+        middles += [dx, 0.0, -dy]
+    ob = obj(f'bushes_{i}', join('bushes', parts), (*P(cx, cy), 0))
+    tag(ob, 'green', (0, 0, 0), (0.02 + 0.02 * i, 0.2 + 0.02 * i))
+    ob['grow'] = 1
+    ob['middles'] = [float(v) for v in middles]
 
 # Soft shadow where things meet the ground, computed with Cycles and multiplied into the plan
 plate = obj('bake', bpy.data.meshes.new_from_object(ground))
@@ -412,6 +473,9 @@ bm.to_mesh(plate.data)
 bm.free()
 plate.location.z += 0.05
 ground.hide_render = True
+greens = [ob for ob in bpy.data.objects if ob.get('grp') == 'green']          # the sun of the website draws their shadows
+for ob in greens:
+    ob.hide_render = True
 target = bpy.data.images.new('ao', 1024, 1024, float_buffer=True)
 bake_mat = bpy.data.materials.new('bake')
 bake_mat.use_nodes = True
@@ -436,7 +500,8 @@ print('AO', ao.min(), ao.mean(), ao.max())
 ao = (ao + np.roll(ao, 1, 0) + np.roll(ao, 1, 1) + np.roll(ao, (1, 1), (0, 1))) / 4
 ao = np.kron(ao, np.ones((2, 2)))
 bpy.data.objects.remove(plate)
-ground.hide_render = False
+for ob in [ground, *greens]:
+    ob.hide_render = False
 bumps = fine * 0.5 + np.where(lawn, mid, 0) * 0.8 + np.where(slabs < 0.06, -0.3, 0) * ~road * ~lawn + kerb * 0.4
 small = lambda a: a[::2, ::2]
 tx.dress(SURFACE, (tx.image('surface', paint * (0.42 + 0.58 * np.clip(ao, 0, 1) ** 0.8)[..., None]), tx.normal('surface_n', small(small(bumps)), 0.8), tx.orm('surface_o', small(0.95 - 0.12 * road))), 0.7)

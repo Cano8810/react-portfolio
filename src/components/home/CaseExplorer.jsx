@@ -9,9 +9,9 @@ import CaseLink from '../case/CaseLink';
 import s from './CaseExplorer.module.css';
 
 const TXT = {
-  de: { all: 'Alle', filter: 'Nach Fachgebiet filtern', running: 'läuft', more: 'Weitere Module' },
-  en: { all: 'All', filter: 'Filter by field', running: 'ongoing', more: 'Further courses' },
-  tr: { all: 'Tümü', filter: 'Alana göre filtrele', running: 'sürüyor', more: 'Diğer dersler' },
+  de: { all: 'Alle', filter: 'Nach Fachgebiet filtern', running: 'läuft', more: 'Weitere Module', count: (n) => (n === 1 ? '1 Projekt' : `${n} Projekte`) },
+  en: { all: 'All', filter: 'Filter by field', running: 'ongoing', more: 'Further courses', count: (n) => (n === 1 ? '1 project' : `${n} projects`) },
+  tr: { all: 'Tümü', filter: 'Alana göre filtrele', running: 'sürüyor', more: 'Diğer dersler', count: (n) => `${n} proje` },
 };
 
 /* Every course and every case study exactly once: courses by field, then the projects outside university. */
@@ -53,7 +53,10 @@ export default function CaseExplorer() {
         <div>
           {shownAreas.map(({ id, name, rows, more }) => (
             <section key={id} className={s.area} aria-labelledby={`area-${id}`}>
-              <h3 id={`area-${id}`}>{l(name)}</h3>
+              <header className={s.areaHead}>
+                <h3 id={`area-${id}`}>{l(name)}</h3>
+                <span>{t.count(rows.length)}</span>
+              </header>
               <ul>
                 {rows.map(({ item, context }) => (
                   <li key={item.slug}>
@@ -64,8 +67,11 @@ export default function CaseExplorer() {
                       onPointerEnter={() => setPreview(item.slug)}
                       onFocus={() => setPreview(item.slug)}
                     >
-                      <span className={s.rowTitle}>{l(item.title)}</span>
-                      <span className={s.rowMeta}>{l(context)}{item.running ? `, ${t.running}` : ''}</span>
+                      <span className={s.thumb} aria-hidden="true"><CaseCover item={item} small /></span>
+                      <span className={s.rowText}>
+                        <span className={s.rowTitle}>{l(item.title)}</span>
+                        <span className={s.rowMeta}>{l(context)}{item.running ? `, ${t.running}` : ''}</span>
+                      </span>
                     </CaseLink>
                   </li>
                 ))}
@@ -77,7 +83,7 @@ export default function CaseExplorer() {
                   ))}
                 </dl>
               ) : (
-                <p className={s.more}>{t.more}: {more.map((module) => l(module.name)).join(', ')}</p>
+                <p className={s.more}><b>{t.more}:</b> {more.map((module) => l(module.name)).join(', ')}</p>
               ))}
             </section>
           ))}
